@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="한판 마블">
-<title>한판 마블 v2.6 — ◇ 마름모 16:9 가로 전용 클래식 대전</title>
+<title>한판 마블 v2.7 — ◇ 마름모 16:9 가로 전용 클래식 대전</title>
 <style>
 /* 한판 마블 v2.5 — 16:9 가로 전용 풀블리드 · ◇ 마름모 2.5D · 프리미엄 한옥 스킨 · 실시간 초대 */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -206,9 +206,11 @@ html[data-portrait] #intro, html[data-portrait] #game{display:none!important}
 #boardWrap{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%)}
 #boardWrap::before{content:""; position:absolute; left:50%; top:53%; width:104%; height:70%; transform:translate(-50%,-50%); border-radius:50%;
   background:radial-gradient(closest-side, rgba(0,0,0,.55), rgba(0,0,0,.18) 55%, rgba(0,0,0,0) 100%); filter:blur(4px); pointer-events:none}
+#userCam{position:absolute; inset:0; transform-origin:50% 50%; will-change:transform; transition:transform 280ms cubic-bezier(.22,.8,.3,1)}
+#stage.travelZoom{touch-action:none}
 #camera{position:absolute; inset:0; transform-origin:50% 50%; will-change:transform; transition:transform .42s cubic-bezier(.22,.8,.3,1);
   perspective:1200px; perspective-origin:50% 50%;}
-#tilt{position:absolute; inset:0; transform-style:preserve-3d; transform:rotateX(var(--tilt,54deg)) rotateZ(-45deg);}
+#tilt{position:absolute; inset:0; transform-style:preserve-3d; transform:rotateX(var(--tilt,50deg)) rotateZ(-45deg);}
 #sprites{position:absolute; inset:0; pointer-events:none; z-index:10}
 #fxLayer{position:absolute; inset:0; pointer-events:none; z-index:3000; overflow:visible}
 
@@ -288,9 +290,12 @@ html[data-theme="world"] .cell.s-corner .cname{background:rgba(255,255,255,.82)}
 .cell.s-corner .cprice{font-size:.52em; color:#7a4a22}
 html[data-theme="world"] .cell.s-corner .cprice{color:#175a85}
 
-#cells.travelPick .cell{animation:pickPulse 1.05s ease-in-out infinite}
-#cells.travelPick .cell.sel-cur{animation:none; filter:grayscale(.5) brightness(.9)}
-@keyframes pickPulse{0%,100%{box-shadow:inset 0 0 0 .2em rgba(255,210,90,.25), 0 0 0 0 rgba(255,210,90,0)} 50%{box-shadow:inset 0 0 0 .3em #ffd15a, 0 0 1.1em .25em rgba(255,200,70,.9)}}
+/* v2.7 파발마 이동 선택: 이동 가능한 모든 칸(.travelTarget) 반짝 강조 + 스프라이트도 탭 통과 */
+#cells .cell.travelTarget{animation:pickPulse 1.05s ease-in-out infinite; cursor:pointer}
+#cells .cell.travelTarget:hover{filter:brightness(1.22) saturate(1.15)}
+#cells .cell.sel-cur{filter:grayscale(.5) brightness(.9)}
+@keyframes pickPulse{0%,100%{box-shadow:inset 0 0 0 .24em rgba(255,225,120,.55), 0 0 0 0 rgba(255,210,90,0)} 50%{box-shadow:inset 0 0 0 .4em #7ef0c8, 0 0 1.5em .3em rgba(90,235,190,.95)}}
+#sprites.travelPick .spr, #sprites.travelPick .spr *{pointer-events:auto !important; cursor:pointer}
 
 /* ================= 스프라이트 (빌보드) ================= */
 .spr{position:absolute; left:0; top:0; transform-origin:50% 100%; will-change:transform, left, top; pointer-events:none}
@@ -324,31 +329,33 @@ html[data-theme="world"] .cell.s-corner .cprice{color:#175a85}
 @keyframes ringPulse{0%,100%{opacity:.85} 50%{opacity:1; box-shadow:0 0 .9em var(--pc), inset 0 0 .5em var(--pc)}}
 
 /* ================= 중앙 3D 주사위 (대기 0.7x · 굴릴 때 1.0 + 카메라 ×1.55) ================= */
-#diceZone{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; gap:.2em;
-  z-index:40; perspective:900px; pointer-events:none; font-size:44px}
-.dzFx{position:relative; width:100%; height:1.25em; display:flex; align-items:center; justify-content:center}
-.bigNum{position:absolute; left:50%; top:50%; width:1.45em; height:1.45em; margin:-.725em 0 0 -.725em; border-radius:50%; display:grid; place-items:center;
-  font-family:var(--font-ui); font-size:1.04em; line-height:1; color:#4a2406; font-weight:700;
+/* v2.7: 주사위 3D 단일 원근 컨텍스트(#diceStage) — 큐브가 납작하게 분리돼 보이던 이중 perspective 제거 · 38° 쿼터뷰(정면+오른쪽+윗면) */
+#diceZone{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); display:flex; flex-direction:column; align-items:center; gap:.1em;
+  z-index:40; pointer-events:none; font-size:44px}
+.dzFx{position:absolute; left:50%; bottom:100%; width:1.2em; height:1.2em; transform:translateX(-50%); z-index:1; pointer-events:none}
+.bigNum{position:absolute; inset:0; border-radius:50%; display:grid; place-items:center;
+  font-family:var(--font-ui); font-size:1em; line-height:1; color:#4a2406; font-weight:700;
   background:radial-gradient(circle at 36% 28%, #fff6cf 0%, #ffd76a 45%, #e09a24 100%);
   box-shadow:0 0 0 .09em #fff3c9, 0 0 0 .18em #b37416, 0 .16em .32em rgba(0,0,0,.45), inset 0 .1em .2em rgba(255,255,255,.6);
   opacity:0; transform:scale(.3); text-shadow:0 .04em 0 rgba(255,255,255,.5)}
 .bigNum.show{animation:badgePop 1.1s cubic-bezier(.2,1.5,.4,1) both}
 @keyframes badgePop{0%{opacity:0; transform:scale(.2) rotate(-25deg)} 45%{opacity:1; transform:scale(1.16) rotate(4deg)} 65%{transform:scale(.98) rotate(0)} 100%{opacity:1; transform:scale(1) rotate(0)}}
-.ribbon{position:absolute; left:50%; bottom:calc(100% - .1em); transform:translateX(-50%) scale(.4); opacity:0; font-family:var(--font-ui); font-size:.66em; letter-spacing:.02em; white-space:nowrap;
+.ribbon{position:absolute; left:50%; bottom:calc(100% + .52em); transform:translateX(-50%) scale(.4); opacity:0; z-index:3; font-family:var(--font-ui); font-size:.66em; letter-spacing:.02em; white-space:nowrap;
   padding:.22em 1.05em; color:#5a2f04; text-shadow:0 .05em 0 rgba(255,255,255,.55);
   background:linear-gradient(180deg,#fff0a8 0%,#ffd257 45%,#e39a1c 100%);
   clip-path:polygon(0 0, 100% 0, 92% 50%, 100% 100%, 0 100%, 8% 50%); box-shadow:0 .1em .25em rgba(0,0,0,.45)}
 .ribbon.show{animation:ribbonIn 1.5s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes ribbonIn{0%{opacity:0; transform:translate(-50%, .4em) scale(.4) rotate(-8deg)} 30%{opacity:1; transform:translate(-50%, 0) scale(1.14) rotate(-4deg)} 45%{transform:translate(-50%, 0) scale(1) rotate(-3deg)} 80%{opacity:1; transform:translate(-50%, 0) scale(1) rotate(-3deg)} 100%{opacity:0; transform:translate(-50%, -.5em) scale(.96) rotate(-3deg)}}
-#diceStage{position:relative; width:2.3em; height:1.7em; display:flex; align-items:center; justify-content:center; transform-style:preserve-3d}
-.diceShadow{position:absolute; left:50%; bottom:.16em; width:1.9em; height:.5em; transform:translateX(-50%); border-radius:50%;
+#diceStage{position:relative; width:2.3em; height:1.35em; display:flex; align-items:center; justify-content:center; transform-style:preserve-3d;
+  perspective:7.5em; perspective-origin:50% 44%}
+.diceShadow{position:absolute; left:50%; bottom:.05em; width:1.9em; height:.5em; transform:translateX(-50%); border-radius:50%;
   background:radial-gradient(closest-side, rgba(0,0,0,.5), rgba(0,0,0,.18) 60%, rgba(0,0,0,0)); filter:blur(1px); will-change:transform, opacity}
-.diceTilt{transform-style:preserve-3d; transform:rotateX(-38deg); will-change:transform}
+.diceTilt{transform-style:preserve-3d; transform:rotateX(-38deg) rotateY(-38deg); will-change:transform}
 .dicePair{display:flex; align-items:center; justify-content:center; gap:.34em; transform:scale(.7); transition:transform .22s cubic-bezier(.2,1.4,.4,1); transform-style:preserve-3d}
-#diceZone.rolling .dicePair{transform:scale(1)}
-.cubeWrap{width:1em; height:1em; perspective:600px; transform-style:preserve-3d}
+#diceZone.rolling .dicePair{transform:scale(.94)}
+.cubeWrap{width:1em; height:1em; transform-style:preserve-3d}
 .cube{position:relative; width:1em; height:1em; transform-style:preserve-3d; transform:rotateX(0deg); will-change:transform}
-.cube .face{position:absolute; inset:0; border-radius:16%; background:var(--diceBg); box-shadow:inset 0 0 0 .045em var(--diceEdge), inset 0 .05em .12em rgba(255,255,255,.28);
+.cube .face{position:absolute; inset:0; border-radius:10%; background:var(--diceBg); box-shadow:inset 0 0 0 .05em var(--diceEdge), inset 0 .05em .12em rgba(255,255,255,.28);
   display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); padding:12%; gap:5%; backface-visibility:hidden}
 .cube .face i{border-radius:50%; display:block}
 .cube .face i.on{background:var(--dicePip); box-shadow:inset 0 -.03em .05em var(--dicePipSh), 0 .02em 0 rgba(0,0,0,.3)}
@@ -430,11 +437,14 @@ html[data-theme="world"] .hcLap{background:#0c2239; color:#e8f6ff}
 .pickDice img{height:28px; width:auto; filter:drop-shadow(0 4px 6px rgba(0,0,0,.55))}
 
 /* 원하는 칸 클릭 이동 안내 배너 */
-#travelBanner{position:absolute; left:50%; top:44%; transform:translateX(-50%); z-index:25; width:max-content; max-width:min(92%,480px);
+#travelBanner{position:absolute; left:50%; top:44%; transform:translateX(-50%); z-index:25; width:max-content; max-width:min(92%,480px); pointer-events:none;
   display:flex; flex-direction:column; align-items:center; gap:1px; padding:5px 14px; border-radius:13px; text-align:center;
   background:linear-gradient(180deg,#ffe592,#e8b23a); color:#3f2706; box-shadow:0 8px 22px rgba(0,0,0,.45), 0 0 0 1.5px #fff3c9;
   font-family:var(--font-ui); font-size:13px; animation:bannerPop .3s cubic-bezier(.2,1.4,.4,1) both}
 #travelBanner small{font-family:var(--font-body); font-size:10px; opacity:.85; line-height:1.35; white-space:normal}
+#travelBanner .tbRow{display:flex; align-items:center; gap:6px}
+#travelBanner .tbBtn{pointer-events:auto; cursor:pointer; font-family:var(--font-ui); font-size:11.5px; padding:3px 9px; border-radius:99px; color:#3f2706; background:#fff7dc; border:1.5px solid #a8761a; box-shadow:0 2px 5px rgba(0,0,0,.25); white-space:nowrap}
+#travelBanner .tbBtn:active{transform:scale(.96)}
 @keyframes bannerPop{0%{transform:translate(-50%,-8px) scale(.9); opacity:0} 100%{transform:translate(-50%,0) scale(1); opacity:1}}
 html[data-theme="world"] #travelBanner{background:linear-gradient(180deg,#bfe9ff,#4db2e6); color:#062a44}
 
@@ -708,19 +718,41 @@ html[data-theme="world"] .gf-mark{color:#0b4e7c}
 #topBanner.bank{background:linear-gradient(180deg,#ff6b5e,#8e130e); color:#fff3ea; box-shadow:0 8px 22px rgba(0,0,0,.45), 0 0 0 2px rgba(255,180,160,.6), 0 0 18px rgba(255,60,40,.65); animation:bannerPulse .9s ease-in-out infinite}
 @keyframes bannerPulse{0%,100%{filter:brightness(1)} 50%{filter:brightness(1.12)}}
 
-/* ================= v2.6 보드 위 실시간 ⚠ 독점 위기! ================= */
+/* ================= v2.7 보드 위 실시간 독점 위기 = 플레이어 색 빛줄기(빛기둥) ================= */
 #monoLayer{position:absolute; inset:0; pointer-events:none; z-index:2600}
-.monoBadge{position:absolute; transform:translate(-50%,-50%); display:flex; flex-direction:row; align-items:center; gap:2px; pointer-events:none;
-  padding:1px 7px 1px 6px; border-radius:99px; font-family:var(--font-ui); line-height:1.1; white-space:nowrap;
-  background:linear-gradient(180deg,#ffe27a 0%,#ff9a2e 55%,#e0351c 100%); color:#3c0f02; border:1.5px solid #fff3c9;
-  box-shadow:0 4px 10px rgba(0,0,0,.5), 0 0 14px rgba(255,140,40,.85); text-shadow:0 1px 0 rgba(255,255,255,.35);
-  animation:monoPulse .95s ease-in-out infinite}
-.monoBadge .mbIcon{font-style:normal; display:inline-block; margin-right:2px; animation:monoBlink .6s steps(2) infinite}
-.monoBadge em{font-style:normal; font-size:.78em; opacity:.82; font-family:var(--font-body); font-weight:800}
-@keyframes monoPulse{0%,100%{transform:translate(-50%,-50%) scale(1); box-shadow:0 4px 10px rgba(0,0,0,.5), 0 0 10px rgba(255,150,50,.7)} 50%{transform:translate(-50%,-50%) scale(1.12); box-shadow:0 4px 10px rgba(0,0,0,.5), 0 0 22px rgba(255,90,30,1)}}
-@keyframes monoBlink{0%,100%{opacity:1} 50%{opacity:.35}}
+/* 독점 1곳 남은 칸 예고: ① 회전·펄스하는 원형 마법진/오라 링 ② 하늘로 솟는 반투명 수직 빛기둥 (깃발과 명확히 구분) */
+.monoRing{position:absolute; transform:translate(-50%,-50%); pointer-events:none; border-radius:50%; box-sizing:border-box;
+  border:2px solid var(--tc, #ffd34d); box-shadow:0 0 10px 2px color-mix(in srgb, var(--tc, #ffd34d) 75%, transparent), inset 0 0 10px 1px color-mix(in srgb, var(--tc, #ffd34d) 70%, transparent);
+  background:radial-gradient(closest-side, color-mix(in srgb, var(--tc, #ffd34d) 30%, transparent) 0%, transparent 72%);
+  animation:ringPulse 1.3s ease-in-out infinite}
+.monoRing::before{content:""; position:absolute; inset:15%; border-radius:50%; border:1.6px dashed var(--tc2, var(--tc, #ffd34d)); opacity:.9; animation:ringSpin 3.2s linear infinite}
+.monoRing.multi{border-color:var(--tc, #ffd34d); box-shadow:0 0 10px 2px color-mix(in srgb, var(--tc, #ffd34d) 75%, transparent), inset 0 0 10px 1px color-mix(in srgb, var(--tc2, #4fc3f7) 70%, transparent)}
+@keyframes ringSpin{from{transform:rotate(0deg)} to{transform:rotate(360deg)}}
+@keyframes ringPulse{0%,100%{opacity:.66; filter:brightness(1)} 50%{opacity:1; filter:brightness(1.28)}}
+/* 독점까지 1곳 남은 칸 위로 솟는 수직 빛줄기 — 위협 플레이어 고유색(--tc) · 텍스트/가림 0 */
+.monoBeam{position:absolute; transform:translate(-50%,-100%); pointer-events:none; border-radius:46% 46% 10% 10% / 24% 24% 6% 6%;
+  background:linear-gradient(to top, #ffffff 0%, var(--tc, #ffd34d) 16%, var(--tc, #ffd34d) 62%, transparent 100%);
+  -webkit-mask-image:linear-gradient(to top, #000 0%, #000 26%, rgba(0,0,0,.62) 62%, transparent 100%);
+  mask-image:linear-gradient(to top, #000 0%, #000 26%, rgba(0,0,0,.62) 62%, transparent 100%);
+  filter:drop-shadow(0 0 7px var(--tc, #ffd34d)) drop-shadow(0 0 15px var(--tc, #ffd34d));
+  opacity:.8; will-change:transform, opacity; animation:beamPulse 1.45s ease-in-out infinite}
+.monoBeam::after{content:""; position:absolute; left:50%; bottom:4%; width:26%; height:72%; transform:translateX(-50%); border-radius:99px;
+  background:linear-gradient(to top, rgba(255,255,255,.95), rgba(255,255,255,0)); filter:blur(1px)}
+.monoBeam.multi{background:linear-gradient(90deg, var(--tc, #ffd34d) 0 48%, var(--tc2, #4fc3f7) 52% 100%);
+  filter:drop-shadow(0 0 7px var(--tc, #ffd34d)) drop-shadow(0 0 15px var(--tc2, #4fc3f7)); animation:beamPulse 1.3s ease-in-out infinite, beamAlt 1.3s ease-in-out infinite}
+@keyframes beamPulse{0%,100%{opacity:.55; transform:translate(-50%,-100%) scaleX(.9)} 50%{opacity:1; transform:translate(-50%,-100%) scaleX(1.22)}}
+@keyframes beamAlt{0%,100%{filter:drop-shadow(0 0 6px var(--tc, #ffd34d)) drop-shadow(0 0 16px var(--tc2, #4fc3f7)) brightness(1.05)} 50%{filter:drop-shadow(0 0 6px var(--tc2, #4fc3f7)) drop-shadow(0 0 16px var(--tc, #ffd34d)) brightness(1.25)}}
 .cell.monoThreat{z-index:4; animation:monoCellPulse 1.05s ease-in-out infinite}
-@keyframes monoCellPulse{0%,100%{box-shadow:inset 0 0 0 .22em #ffd34d, inset 0 0 1.1em rgba(255,120,40,.55), 0 0 1em rgba(255,200,80,.7)} 50%{box-shadow:inset 0 0 0 .34em #ff5a36, inset 0 0 1.8em rgba(255,70,30,.82), 0 0 1.9em rgba(255,90,40,.95)}}
+@keyframes monoCellPulse{0%,100%{box-shadow:inset 0 0 0 .24em var(--tc, #ffd34d), inset 0 0 1.1em color-mix(in srgb, var(--tc, #ff8a28) 55%, transparent), 0 0 1em color-mix(in srgb, var(--tc, #ffc850) 80%, transparent)}
+  50%{box-shadow:inset 0 0 0 .38em var(--tc, #ff5a36), inset 0 0 1.8em color-mix(in srgb, var(--tc, #ff461e) 72%, transparent), 0 0 2em var(--tc, #ff5a28)}}
+.cell.monoThreat.multi{animation:monoCellPulse2 1.05s ease-in-out infinite}
+@keyframes monoCellPulse2{0%,49%{box-shadow:inset 0 0 0 .3em var(--tc, #ffd34d), inset 0 0 1.4em color-mix(in srgb, var(--tc, #ff8a28) 60%, transparent), 0 0 1.5em var(--tc, #ffc850)}
+  50%,100%{box-shadow:inset 0 0 0 .3em var(--tc2, #4fc3f7), inset 0 0 1.4em color-mix(in srgb, var(--tc2, #4fc3f7) 60%, transparent), 0 0 1.5em var(--tc2, #4fc3f7)}}
+/* HUD 카드 안 미니 칩: ⚠ 라인 1남음 / ⚠ 관광지 1남음 */
+.hcMono{display:block; width:fit-content; max-width:100%; margin-top:2px; font-family:var(--font-ui); font-size:8.5px; padding:1px 5px; border-radius:99px; line-height:1.35; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  background:linear-gradient(180deg,#ffe27a 0%,#ff9a2e 58%,#e0351c 100%); color:#3c0f02; box-shadow:0 0 0 1px #fff3c9, 0 0 6px rgba(255,140,40,.8);
+  animation:hcMonoPulse 1.05s ease-in-out infinite}
+@keyframes hcMonoPulse{0%,100%{filter:brightness(1)} 50%{filter:brightness(1.18)}}
 
 /* ================= v2.6 독점 완료 라인 하이라이트 ================= */
 .cell.monoWinCell{z-index:5; animation:monoWinPulse .8s ease-in-out infinite}
@@ -914,6 +946,57 @@ html[data-theme="world"] .gf-mark{color:#0b4e7c}
   .inRules{display:none}
 }
 
+/* ================= v2.7 행동 쿨타임 15초 타이머 ================= */
+.atimer{display:flex; align-items:center; gap:5px; font-family:var(--font-ui); font-size:11px; line-height:1.1; color:#3c2a10; white-space:nowrap}
+.atimer .atbar{position:relative; width:52px; height:6px; flex:none; border-radius:99px; background:rgba(60,40,15,.22); overflow:hidden; box-shadow:inset 0 1px 2px rgba(0,0,0,.28)}
+.atimer .atbar i{display:block; height:100%; width:100%; border-radius:99px; background:linear-gradient(90deg,#2f9e5f,#7ee08a); transition:background .2s}
+.atimer .atnum{min-width:22px; text-align:right; font-weight:800; font-variant-numeric:tabular-nums; font-size:12px}
+.atimer .athint{font-family:var(--font-body); font-size:9.5px; opacity:.78; max-width:130px; overflow:hidden; text-overflow:ellipsis}
+.atimer.warn{color:#b45309}
+.atimer.warn .atbar i{background:linear-gradient(90deg,#f59e0b,#fbbf24)}
+.atimer.danger{color:#b91c1c}
+.atimer.danger .atbar i{background:linear-gradient(90deg,#dc2626,#f87171)}
+.atimer.danger .atnum{animation:atBlink .5s steps(2) infinite}
+@keyframes atBlink{0%,100%{opacity:1} 50%{opacity:.35}}
+#actTimer{display:flex; align-items:center; gap:4px; flex:none; padding:3px 7px; border-radius:10px; background:rgba(255,244,214,.92); box-shadow:0 0 0 1px rgba(120,80,30,.28), 0 2px 6px rgba(0,0,0,.25)}
+#actTimer.hidden{display:none}
+#actTimer .atbar{width:40px}
+.atimer.modal{margin:-1px 0 6px; padding:4px 8px; border-radius:10px; background:rgba(60,40,15,.09); box-shadow:inset 0 0 0 1px rgba(120,80,30,.18)}
+.atimer.modal .atbar{flex:1; width:auto; height:6px}
+.atimer.modal .atnum{min-width:28px; font-size:13px}
+.atimer.modal.warn{background:rgba(245,158,11,.18); box-shadow:inset 0 0 0 1.5px #f59e0b}
+.atimer.modal.danger{background:rgba(220,38,38,.16); box-shadow:inset 0 0 0 1.5px #dc2626}
+html[data-theme="world"] #actTimer{background:rgba(235,247,255,.94)}
+
+/* ================= v2.7 유배지 탈출 선택(탈출권/보석금/더블) ================= */
+.jchoice{display:flex; flex-direction:column; gap:6px; margin-top:4px}
+.jchoice .mbtn{width:100%; min-height:42px; font-size:14px}
+.jchoice .mbtn.primary{flex:none}
+.jchoice .mbtn:disabled{filter:grayscale(.7); opacity:.5}
+
+/* ================= v2.7 파발마 목록 선택 모달 ================= */
+#modalCard.travelPickM{width:min(100%, 470px); padding:8px 10px 9px}
+.tpmHead{display:flex; align-items:center; gap:6px; font-family:var(--font-ui); font-size:13px; color:var(--panelSub)}
+.tpmHead b{font-size:15px; color:var(--panelTx)}
+.tpTabs{display:flex; gap:4px; margin:5px 0 5px; flex-wrap:nowrap}
+.tpTab{flex:1 1 0; min-width:0; min-height:30px; border-radius:9px; font-family:var(--font-ui); font-size:11px; padding:0 3px; white-space:nowrap;
+  background:var(--surf2); color:var(--ink); border:1.5px solid var(--line)}
+.tpTab.sel{background:var(--btnGrad); color:var(--btnTx); border-color:#b37416; box-shadow:0 2px 0 rgba(0,0,0,.28)}
+.tpList{display:flex; flex-direction:column; gap:4px; max-height:196px; overflow-y:auto; padding-right:2px}
+.tpItem{display:flex; align-items:center; gap:6px; text-align:left; min-height:48px; padding:5px 7px; border-radius:11px; background:var(--surf); border:1.5px solid var(--line)}
+.tpItem.try{border-color:var(--accent); box-shadow:0 0 0 2px color-mix(in srgb, var(--accent) 26%, transparent)}
+.tpItem:active{transform:scale(.985)}
+.tpItem .tpiNm{display:flex; flex-direction:column; min-width:0; flex:1 1 auto}
+.tpItem .tpiNm b{font-family:var(--font-ui); font-size:13px; display:flex; align-items:center; gap:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.tpItem .tpiNm small{font-family:var(--font-body); font-size:10px; color:var(--panelSub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.tpItem .tpiPass{flex:none; font-family:var(--font-ui); font-size:9.5px; padding:2px 6px; border-radius:99px; white-space:nowrap; text-align:center; line-height:1.25}
+.tpiPass.pass{background:#dcfce7; color:#166534; box-shadow:inset 0 0 0 1px #34d399}
+.tpiPass.exact{background:linear-gradient(180deg,#ffe592,#e8b23a); color:#3f2706; box-shadow:inset 0 0 0 1px #b37416}
+.tpiPass.none{background:var(--surf2); color:var(--panelSub); box-shadow:inset 0 0 0 1px var(--line)}
+.tpItem .gchip{width:10px; height:10px; border-radius:3px; display:inline-block}
+.tpmBtns{display:flex; gap:6px; margin-top:6px}
+.tpmBtns .mbtn{flex:1; min-height:36px; font-size:12.5px}
+
 </style>
 </head>
 <body data-screen="intro">
@@ -928,9 +1011,9 @@ html[data-theme="world"] .gf-mark{color:#0b4e7c}
         <div class="inTitleRow">
           <div class="inCrest">🎲</div>
           <h1 class="inTitle">한판 마블</h1>
-          <span class="inV2">v2.6 ◇ 16:9</span>
+          <span class="inV2">v2.7 ◇ 16:9</span>
         </div>
-        <p class="inSub">주사위로 땅을 넓히고 건물을 세워 <b>독점</b>하는 클래식 대전 · <b>관광지 4곳 독점</b> + 선택형 <b>마패</b>!</p>
+        <p class="inSub">주사위로 땅을 넓히고 건물을 세워 <b>독점</b>하는 클래식 대전 · <b>한 변 라인 독점</b> · <b>관광지 4곳 독점</b> + 선택형 <b>마패</b>!</p>
       </div>
 
       <div class="inHero" aria-hidden="true">
@@ -1013,7 +1096,7 @@ html[data-theme="world"] .gf-mark{color:#0b4e7c}
       <div class="inRules">
         <span>초기 자금 500</span><span>월급 20</span><span>1바퀴 터 → 2바퀴 초가 → 3바퀴 기와 → 4바퀴 누각</span><span>턴 제한 없음 · 최후의 1인!</span>
       </div>
-      <p class="inNote">색 라인·관광지 4곳 독점 즉시 승리(1곳 남으면 ⚠ 독점 위기!) · 파발마 도착 다음 턴 원하는 칸 클릭 이동 · 출발지 정확히 도착 시 월급 2배 + 무료 증축 · 우대권(마패)은 [사용/아끼기] 직접 선택 · 파산해도 관전 모드로 끝까지!</p>
+      <p class="inNote">한 변 땅 전체(라인 독점)·관광지 4곳 독점 즉시 승리(1곳 남으면 ⚠ 독점 위기!) · 파발마 도착 다음 턴 원하는 칸 클릭 이동 · 출발지 정확히 도착 시 월급 2배 + 무료 증축 · 15초 무입력 시 자동 진행 · 우대권(마패)·탈출권은 직접 선택!</p>
     </div>
 
     <div id="onlineLobby" class="hidden" aria-label="실시간 대전 로비">
@@ -1027,7 +1110,7 @@ html[data-theme="world"] .gf-mark{color:#0b4e7c}
       </div>
     </div>
 
-    <!-- v2.6.1 전체화면 토글(인트로 우상단) -->
+    <!-- 전체화면 토글(인트로 우상단) -->
     <button id="fsBtn" class="fsBtn" type="button" aria-label="전체화면 전환" title="전체화면 전환(주소창 숨김)">⛶ 전체화면</button>
   </section>
 
@@ -1035,6 +1118,7 @@ html[data-theme="world"] .gf-mark{color:#0b4e7c}
   <section id="game" class="hidden" aria-label="게임 화면">
     <main id="stage">
       <div id="boardWrap">
+        <div id="userCam">
         <div id="camera">
           <div id="tilt">
             <div id="board">
@@ -1057,6 +1141,7 @@ html[data-theme="world"] .gf-mark{color:#0b4e7c}
           </div>
           <div id="fxLayer"></div>
         </div>
+        </div>
       </div>
       <div id="hudCards"></div>
       <div id="travelBanner" class="hidden"></div>
@@ -1068,6 +1153,7 @@ html[data-theme="world"] .gf-mark{color:#0b4e7c}
         <div id="logLine">한 판 시작! 선을 뽑아 보세요.</div>
         <div id="turnLine"><span class="tdot"></span><b id="turnTxt">차례</b><span id="turnSub"></span></div>
       </div>
+      <div id="actTimer" class="atimer hidden" aria-live="off"></div>
       <div id="actBtns">
         <button id="jailBtn" class="hidden">⛓ 보석금 내고 나가기</button>
         <button id="rollBtn">🎲 주사위 굴리기</button>
@@ -1093,7 +1179,7 @@ html[data-theme="world"] .gf-mark{color:#0b4e7c}
   <div id="rotateGuide" role="alert">
     <div class="rgPhone">📱<span>🔄</span></div>
     <b>폰을 가로로 돌려 주세요!</b>
-    <span>한판 마블 v2.6는 16:9 가로 전용이에요</span>
+    <span>한판 마블 v2.7은 16:9 가로 전용이에요</span>
   </div>
 </div>
 <script>
@@ -1694,6 +1780,24 @@ const GROUP_POS = Array.from({ length: 9 }, () => []);
 LAYOUT.forEach((sp, i) => { if (sp.t === 'prop') GROUP_POS[sp.g].push(i); });
 const PROP_POS = LAYOUT.map((sp, i) => sp.t === 'prop' ? i : -1).filter(i => i >= 0);
 const TOUR_POS = [5, 15, 25, 35];   /* v2.6: 네 변 중앙에 관광지 4곳 */
+/* v2.7: 독점은 딱 두 가지 — ①라인 독점(보드 한 변의 소유 가능한 땅 prop+resort 전체) ②관광지 4곳 독점 */
+const SIDE_POS = [0, 1, 2, 3].map(k => { const a = []; for (let j = 1; j <= 9; j++) { const i = k * 10 + j; if (LAYOUT[i] && LAYOUT[i].t === 'prop') a.push(i); } return a; });
+const SIDE_CORNERS = [['start', 'jail'], ['jail', 'fund'], ['fund', 'station'], ['station', 'start']];
+function lineName(k) { const T = THEMES[S ? S.theme : 'joseon'], c = SIDE_CORNERS[k] || SIDE_CORNERS[0]; return `${T.corners[c[0]]}~${T.corners[c[1]]} 라인`; }
+function sideIdxOf(pos) { if (!LAYOUT[pos] || LAYOUT[pos].t !== 'prop') return -1; if (pos > 0 && pos < 10) return 0; if (pos > 10 && pos < 20) return 1; if (pos > 20 && pos < 30) return 2; if (pos > 30 && pos < 40) return 3; return -1; }
+function completesMonopoly(p, pos) {
+  if (!LAYOUT[pos] || LAYOUT[pos].t !== 'prop') return false;
+  if (LAYOUT[pos].tour && TOUR_POS.every(x => x === pos || S.owners[x] === p.i)) return true;
+  const k = sideIdxOf(pos);
+  return k >= 0 && SIDE_POS[k].every(x => x === pos || S.owners[x] === p.i);
+}
+function ownsInSameSet(p, pos) {
+  if (!LAYOUT[pos] || LAYOUT[pos].t !== 'prop') return false;
+  const k = sideIdxOf(pos);
+  return SIDE_POS[k].some(x => x !== pos && S.owners[x] === p.i) || TOUR_POS.some(x => x !== pos && S.owners[x] === p.i);
+}
+function monoSetPos(g) { return g === 8 ? TOUR_POS.slice() : SIDE_POS[g].slice(); }
+function monoSetLabel(g) { return g === 8 ? '관광지 4곳' : lineName(g); }
 
 /* ---------------- 보드 좌표(%, 보드 평면 기준) ---------------- */
 const CORNER = 13.5;
@@ -1906,7 +2010,7 @@ const CARDS = [
   { fx: { t: 'ce', v: 3 }, j: ['잔치 품앗이', '잔칫집 일손을 돈 대가로 모두에게서 3냥씩 받는다.'], w: ['공동 프로젝트 성공', '모두에게서 성공 보너스 3만원씩 받는다.'] },
   { fx: { t: 'voucher' }, j: ['우대권 하사', '금빛 우대패를 받았다. 다음 통행료 한 번을 막아 준다.'], w: ['VIP 바우처', '황금 바우처를 손에 넣었다. 다음 통행료 한 번 면제!'] },
   { fx: { t: 'downAll' }, j: ['반값 대방출', '전국 건물이 반값 대방출! 모든 참가자의 건물이 한 단계씩 내려앉는다.'], w: ['반값 대방출', '깜짝 세일! 모든 참가자의 건물이 한 단계씩 내려간다.'] },
-  { fx: { t: 'mv0' }, j: ['팔도를 달리는 파발마', '파발마를 타고 출발지로 돌아가 월급 20냥을 받는다.'], w: ['직항기 편도', '직항기를 타고 출발지로 돌아가 월급 20만원을 받는다.'] },
+  { fx: { t: 'mv0' }, j: ['팔도를 달리는 파발마', '파발마를 타고 출발지에 정확히 도착! 월급 2배 40냥과 내 땅 1곳 무료 증축을 받는다.'], w: ['직항기 편도', '직항기를 타고 출발지에 정확히 도착! 월급 2배 40만원과 내 땅 1곳 무료 증축을 받는다.'] },
   { fx: { t: 'mvJail' }, j: ['역적 누명', '누명을 쓰고 유배지로 떠나게 된다!'], w: ['여권 분실', '서류 문제로 무인도로 향하게 된다!'] },
   { fx: { t: 'mvFund' }, j: ['구휼청 방문', '구휼청을 찾아가 쌓인 기금을 모두 받는다.'], w: ['복지기금 방문', '기금을 찾아가 쌓인 금액을 모두 받는다.'] },
   { fx: { t: 'upOwn' }, j: ['어사의 선물', '어사가 내 땅 한 곳을 골라 무료로 증축해 준다.'], w: ['투자 유치', '내 땅 한 곳에 무료 투자가 들어온다(1단계 증축).'] },
@@ -1919,7 +2023,7 @@ const CARDS = [
 
 /* ---------------- DOM 참조 ---------------- */
 const dom = {
-  intro: $('#intro'), game: $('#game'), stage: $('#stage'), boardWrap: $('#boardWrap'), camera: $('#camera'), tilt: $('#tilt'), board: $('#board'),
+  intro: $('#intro'), game: $('#game'), stage: $('#stage'), boardWrap: $('#boardWrap'), userCam: $('#userCam'), camera: $('#camera'), tilt: $('#tilt'), board: $('#board'),
   bcenter: $('#bcenter'), cells: $('#cells'), sprites: $('#sprites'), diceZone: $('#diceZone'), fxLayer: $('#fxLayer'),
   diceStage: $('#diceStage'), diceShadow: $('#diceShadow'),
   d1: $('#d1'), d2: $('#d2'), bigNum: $('#bigNum'), ribbon: $('#ribbon'), diceMsg: $('#diceMsg'),
@@ -1985,6 +2089,12 @@ function fitBoard() {
   const cellBox = () => {
     let l = 1e9, t = 1e9, rr = -1e9, bb = -1e9;
     for (const c of dom.cells.children) { const q = c.getBoundingClientRect(); if (q.width < 1) continue; l = Math.min(l, q.left); t = Math.min(t, q.top); rr = Math.max(rr, q.right); bb = Math.max(bb, q.bottom); }
+    /* v2.7: 모서리 디오라마(출발·유배지·구휼청·파발마)와 그 이름표까지 화면 안에 들어오도록 fit 범위에 포함 */
+    for (const sp of dom.sprites.querySelectorAll('.cornerSpr')) {
+      const q = sp.getBoundingClientRect(); if (q.width < 1) continue;
+      l = Math.min(l, q.left); t = Math.min(t, q.top); rr = Math.max(rr, q.right); bb = Math.max(bb, q.bottom);
+      const tg = sp.querySelector('.sprTag'); if (tg) { const tq = tg.getBoundingClientRect(); l = Math.min(l, tq.left); t = Math.min(t, tq.top); rr = Math.max(rr, tq.right); bb = Math.max(bb, tq.bottom); }
+    }
     return { left: l, top: t, right: rr, bottom: bb, width: Math.max(1, rr - l), height: Math.max(1, bb - t) };
   };
   const st = dom.stage.getBoundingClientRect();
@@ -2013,6 +2123,75 @@ function fitBoard() {
 
 window.addEventListener('resize', () => { applyPortrait(); applyWide(); fitBoard(); });
 window.addEventListener('orientationchange', () => { setTimeout(() => { applyPortrait(); applyWide(); fitBoard(); }, 120); });
+
+/* =========================================================================
+   v2.7 선택 모드 전용 보드 확대(1.6×) + 한 손가락 드래그 팬 + 두 손가락 핀치
+   · 평상시 1× 그대로(레이아웃 100% 동일) · 파발마/세계일주 '이동 선택 중'에만 자동 확대
+   · 칸 선택 완료 / 15초 자동 이동 / 목록 선택 즉시 부드럽게 1× 복귀
+   ========================================================================= */
+const VIEW = { zoom: 1, px: 0, py: 0, drag: null, pointers: new Map(), pinch: null, suppressClick: false };
+function viewApply(smooth) {
+  if (!dom.userCam) return;
+  dom.userCam.style.transitionDuration = smooth ? '280ms' : '0ms';
+  if (Math.abs(VIEW.zoom - 1) < 0.001 && Math.abs(VIEW.px) < 0.5 && Math.abs(VIEW.py) < 0.5) dom.userCam.style.transform = '';
+  else dom.userCam.style.transform = `translate(${VIEW.px.toFixed(1)}px, ${VIEW.py.toFixed(1)}px) scale(${VIEW.zoom.toFixed(3)})`;
+  dom.stage.classList.toggle('travelZoom', VIEW.zoom > 1.001);
+  if (window.__marble) window.__marble._view = { zoom: +VIEW.zoom.toFixed(3), px: Math.round(VIEW.px), py: Math.round(VIEW.py) };
+}
+function viewClampPan() {
+  const lim = Math.max(0, (VIEW.zoom - 1) * BOARD_PX * 0.78 + 36);
+  VIEW.px = clamp(VIEW.px, -lim, lim); VIEW.py = clamp(VIEW.py, -lim, lim);
+}
+function viewSet(zoom, px, py, smooth) { VIEW.zoom = clamp(zoom, 1, 2.6); VIEW.px = px || 0; VIEW.py = py || 0; viewClampPan(); viewApply(smooth); }
+function viewZoomForTravel() {
+  VIEW.drag = null; VIEW.pointers.clear(); VIEW.pinch = null; VIEW.suppressClick = false;
+  viewSet(1.6, 0, 0, true);
+}
+function viewReset(smooth = true) {
+  VIEW.drag = null; VIEW.pointers.clear(); VIEW.pinch = null; VIEW.suppressClick = false;
+  viewSet(1, 0, 0, smooth);
+}
+function wireTravelView() {
+  const st = dom.stage;
+  /* pointer capture 를 쓰지 않는다: 캡처하면 버튼 탭의 click 이 #stage 로 바뀌어 [목록에서 고르기]가 먹히지 않음 */
+  st.addEventListener('pointerdown', e => {
+    if (VIEW.zoom <= 1.001 || !S || S.over) return;
+    if (e.target && e.target.closest && e.target.closest('.hudCard, .tbBtn, .atimer')) return;
+    VIEW.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (VIEW.pointers.size === 1) { VIEW.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, px: VIEW.px, py: VIEW.py, moved: false }; VIEW.suppressClick = false; }
+    else if (VIEW.pointers.size === 2) {
+      const pts = Array.from(VIEW.pointers.values());
+      VIEW.pinch = { d: Math.max(10, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y)), zoom: VIEW.zoom };
+      if (VIEW.drag) VIEW.drag.moved = true;
+      VIEW.suppressClick = true;
+    }
+  });
+  window.addEventListener('pointermove', e => {
+    if (!VIEW.pointers.has(e.pointerId)) return;
+    VIEW.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (VIEW.pointers.size >= 2 && VIEW.pinch) {
+      const pts = Array.from(VIEW.pointers.values());
+      const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      VIEW.zoom = clamp(VIEW.pinch.zoom * (d / VIEW.pinch.d), 1, 2.6);
+      viewClampPan(); viewApply(false); VIEW.suppressClick = true;
+      return;
+    }
+    const d = VIEW.drag;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y;
+    if (!d.moved && Math.hypot(dx, dy) < 6) return;          /* 6px 미만 = 탭(칸 선택)으로 유지 */
+    d.moved = true; VIEW.suppressClick = true;
+    VIEW.px = d.px + dx; VIEW.py = d.py + dy; viewClampPan(); viewApply(false);
+  });
+  const up = e => {
+    if (!VIEW.pointers.has(e.pointerId)) return;
+    VIEW.pointers.delete(e.pointerId);
+    if (VIEW.pointers.size < 2) VIEW.pinch = null;
+    if (VIEW.drag && VIEW.drag.id === e.pointerId) VIEW.drag = null;
+  };
+  window.addEventListener('pointerup', up);
+  window.addEventListener('pointercancel', up);
+}
 
 /* ---------------- 카메라 (2D transform on #camera) ---------------- */
 function camApply(tx, ty, s, rot, dur) {
@@ -2253,13 +2432,13 @@ function syncSprites(popKey) {
   const B = BOARD_PX;
   /* 모서리 랜드마크 4곳 */
   [0, 10, 20, 30].forEach(ci => {
+    /* v2.7: 4개 모서리 디오라마를 모서리 칸 중심에 1px 정렬 — 바닥 중심 = 셀 중심(0.85 안쪽 당김 버그 제거) */
     const c = cellCenter(ci);
-    const px = 50 + (c.x - 50) * 0.85, py = 50 + (c.y - 50) * 0.85;
-    const pr = project(px, py);
+    const pr = project(c.x, c.y);
     const el = getSpr('corner' + ci, 'cornerSpr');
     el.innerHTML = cornerSpriteHTML(ci);
     el.style.display = '';
-    el.style.width = (B * 0.205) + 'px';
+    el.style.width = (B * 0.196) + 'px';
     el.style.fontSize = Math.max(7.5, B * 0.031).toFixed(1) + 'px';
     setSprPos(el, pr.x, pr.y, pr.k);
     el.style.zIndex = String(1000 + Math.round(pr.y));
@@ -2396,6 +2575,7 @@ function buildHudCards() {
         <div class="hcTop"><b class="hcName">${esc(p.name)}</b><span class="hcRank">1위</span></div>
         <div class="hcMoney"><em class="cur">${fmtNum(p.money)}</em><small class="un">${esc(T.unit)}</small></div>
         <div class="hcAsset">총자산 <b>${fmtNum(p.money)}</b></div>
+        <span class="hcMono" style="display:none"></span>
       </div>
       <div class="hcBadges"><span class="bd tk">🎫</span><span class="bd vch">🛡</span><span class="bd jl">⛓</span><span class="bd bot">🤖</span><span class="hcLap">1바퀴</span></div>
       <span class="spectTag">관전 중 👀</span>`;
@@ -2451,25 +2631,38 @@ function showBanner(msg, kind = 'mono', ms = 2600) {
   bannerTimer = setTimeout(() => { el.className = kind; }, ms);
 }
 
-/* 같은 색 그룹 또는 관광지 4곳 중 '딱 1곳만 남았을 때' 목록 */
+/* v2.7: 독점 위기 — 라인(한 변 전체) 1곳 남음 또는 관광지 4곳 중 1곳 남음 (같은 색 작은 그룹 독점은 폐지) */
 function monopolyThreats() {
-  const out = [];
-  if (!S) return out;
+  const raw = [];
+  if (!S) return raw;
   for (const p of S.players) {
     if (p.bankrupt) continue;
-    for (let g = 0; g < 9; g++) {
-      const gp = GROUP_POS[g];
-      if (!gp || gp.length < 2) continue;
+    for (let k = 0; k < 4; k++) {
+      const gp = SIDE_POS[k];
       let mine = 0, last = -1, many = false;
       for (const pos of gp) {
         if (S.owners[pos] === p.i) mine++;
         else if (last === -1) last = pos;
         else { many = true; break; }
       }
-      if (!many && mine === gp.length - 1 && last >= 0) out.push({ seat: p.i, g, pos: last, total: gp.length });
+      if (!many && mine === gp.length - 1 && last >= 0) raw.push({ seat: p.i, kind: 'line', g: k, pos: last, total: gp.length, label: lineName(k) });
     }
+    let tm = 0, tlast = -1, tmany = false;
+    for (const pos of TOUR_POS) {
+      if (S.owners[pos] === p.i) tm++;
+      else if (tlast === -1) tlast = pos;
+      else { tmany = true; break; }
+    }
+    if (!tmany && tm === TOUR_POS.length - 1 && tlast >= 0) raw.push({ seat: p.i, kind: 'tour', g: 8, pos: tlast, total: TOUR_POS.length, label: '관광지 4곳' });
   }
-  return out;
+  /* 같은 칸에 라인 위협+관광지 위협이 겹치면 하나의 배지로 합친다 */
+  const byKey = new Map();
+  raw.forEach(t => {
+    const k = t.seat + ':' + t.pos;
+    if (!byKey.has(k)) byKey.set(k, Object.assign({}, t, { kinds: [t.kind], gs: [t.g], labels: [t.label], keys: [t.seat + ':' + t.kind + ':' + t.g] }));
+    else { const m = byKey.get(k); m.kinds.push(t.kind); m.gs.push(t.g); m.labels.push(t.label); m.keys.push(t.seat + ':' + t.kind + ':' + t.g); }
+  });
+  return Array.from(byKey.values());
 }
 let MONO_ELS = {};
 function ensureMonoLayer() {
@@ -2477,19 +2670,39 @@ function ensureMonoLayer() {
   if (!L) { L = document.createElement('div'); L.id = 'monoLayer'; dom.camera.insertBefore(L, dom.fxLayer); }
   return L;
 }
+/* v2.7: 칸의 바깥쪽 모서리로 살짝 비켜 앉는 초소형 ⚠ 점 위치(칸·건물·모서리를 가리지 않음) */
+function monoDotPos(pos) {
+  const r = RECTS[pos], cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  const dx = cx - 50, dy = cy - 50;
+  let ox = 0, oy = 0;
+  if (Math.abs(dx) > Math.abs(dy) * 1.6) ox = Math.sign(dx);
+  else if (Math.abs(dy) > Math.abs(dx) * 1.6) oy = Math.sign(dy);
+  else { ox = Math.sign(dx) || 1; oy = Math.sign(dy) || 1; }
+  return project(cx + ox * r.w * 0.30, cy + oy * r.h * 0.30);
+}
 function layoutMonoWarn() {
   const L = document.getElementById('monoLayer'); if (!L) return;
+  const bw = Math.round(clamp(13, BOARD_PX * 0.056, 26)), bh = Math.round(clamp(46, BOARD_PX * 0.30, 190));
   Object.keys(MONO_ELS).forEach(k => {
-    const it = MONO_ELS[k], el = it.el, c = cellCenter(it.pos), pr = project(c.x, c.y);
+    const it = MONO_ELS[k], el = it.el, ring = it.ring, c = cellCenter(it.pos), pr = project(c.x, c.y);
     el.style.left = (BOARD_PX / 2 + pr.x).toFixed(1) + 'px';
-    el.style.top = (BOARD_PX / 2 + pr.y).toFixed(1) + 'px';
-    el.style.fontSize = clamp(8.5, BOARD_PX * 0.031, 13).toFixed(1) + 'px';
+    el.style.top = (BOARD_PX / 2 + pr.y + BOARD_PX * 0.014).toFixed(1) + 'px';
+    el.style.width = bw + 'px'; el.style.height = bh + 'px';
+    if (ring) {
+      const r = RECTS[it.pos];
+      const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([sx, sy]) => project(c.x + sx * r.w * 0.40, c.y + sy * r.h * 0.40));
+      const xs = pts.map(q => q.x), ys = pts.map(q => q.y);
+      const rw = Math.max(20, Math.max.apply(null, xs) - Math.min.apply(null, xs)), rh = Math.max(12, Math.max.apply(null, ys) - Math.min.apply(null, ys));
+      ring.style.left = (BOARD_PX / 2 + pr.x).toFixed(1) + 'px';
+      ring.style.top = (BOARD_PX / 2 + pr.y).toFixed(1) + 'px';
+      ring.style.width = rw.toFixed(1) + 'px'; ring.style.height = rh.toFixed(1) + 'px';
+    }
   });
 }
 function clearMonoWarn() {
-  Object.keys(MONO_ELS).forEach(k => { try { MONO_ELS[k].el.remove(); } catch (e) {} });
+  Object.keys(MONO_ELS).forEach(k => { const it = MONO_ELS[k]; try { it.el.remove(); } catch (e) {} try { it.ring && it.ring.remove(); } catch (e) {} });
   MONO_ELS = {};
-  for (let i = 0; i < 40; i++) { const c = CELL_EL[i]; if (c) c.classList.remove('monoThreat'); }
+  for (let i = 0; i < 40; i++) { const c = CELL_EL[i]; if (c) { c.classList.remove('monoThreat', 'multi'); c.style.removeProperty('--tc'); c.style.removeProperty('--tc2'); } }
 }
 function refreshMonoWarn() {
   if (!S || !dom.camera) return;
@@ -2500,38 +2713,71 @@ function refreshMonoWarn() {
   }
   const T = THEMES[S.theme];
   const th = monopolyThreats();
-  const hit = new Set(th.map(t => t.pos));
-  for (let i = 0; i < 40; i++) { const c = CELL_EL[i]; if (c) c.classList.toggle('monoThreat', hit.has(i)); }
+  /* 같은 칸을 여러 명이 노리면 그 색들을 한 빛줄기에서 교차 펄스 */
+  const byPos = new Map();
+  th.forEach(t => { if (!byPos.has(t.pos)) byPos.set(t.pos, []); byPos.get(t.pos).push(t); });
   const L = ensureMonoLayer();
   const keys = {};
-  th.forEach(t => {
-    const k = t.seat + ':' + t.g + ':' + t.pos;
+  for (let i = 0; i < 40; i++) {
+    const c = CELL_EL[i]; if (!c) continue;
+    const arr = byPos.get(i);
+    c.classList.toggle('monoThreat', !!arr);
+    c.classList.toggle('multi', !!(arr && arr.length > 1));
+    if (arr) { c.style.setProperty('--tc', S.players[arr[0].seat].color); if (arr[1]) c.style.setProperty('--tc2', S.players[arr[1].seat].color); else c.style.removeProperty('--tc2'); }
+    else { c.style.removeProperty('--tc'); c.style.removeProperty('--tc2'); }
+  }
+  byPos.forEach((arr, pos) => {
+    const k = String(pos);
     keys[k] = true;
+    const seats = Array.from(new Set(arr.map(t => t.seat)));
+    const colors = seats.map(s => S.players[s].color);
+    const titles = arr.map(t => `${S.players[t.seat].name} — ${t.labels.join(' · ')} 독점까지 1곳`);
     if (!MONO_ELS[k]) {
+      const ring = document.createElement('div');
+      ring.className = 'monoRing'; ring.dataset.pos = String(pos); ring.dataset.seat = String(seats[0]); ring.dataset.seats = seats.join(',');
+      L.appendChild(ring);
       const el = document.createElement('div');
-      el.className = 'monoBadge'; el.dataset.seat = String(t.seat); el.dataset.g = String(t.g); el.dataset.pos = String(t.pos);
-      const p = S.players[t.seat];
-      el.style.setProperty('--mc', p.color);
-      el.title = `${p.name} — ${T.groupNames[t.g]} 독점까지 1곳`;
+      el.className = 'monoBeam'; el.dataset.pos = String(pos); el.dataset.seat = String(seats[0]); el.dataset.seats = seats.join(',');
+      el.dataset.kind = Array.from(new Set(arr.flatMap(t => t.kinds))).join(',');
       L.appendChild(el);
-      MONO_ELS[k] = { el, pos: t.pos, seat: t.seat, g: t.g };
+      MONO_ELS[k] = { el, ring, pos, seat: seats[0], seats, g: arr[0].g, gs: arr.flatMap(t => t.gs), labels: arr.flatMap(t => t.labels), kind: el.dataset.kind };
     }
-    const it = MONO_ELS[k];
-    const sig = S.theme + ':' + t.seat + ':' + t.g + ':' + S.players[t.seat].name;
-    if (it.el.dataset.sig !== sig) {
-      it.el.dataset.sig = sig;
-      it.el.innerHTML = `<i class="mbIcon">⚠</i><span>독점 위기!</span><em>${esc(S.players[t.seat].name)}</em>`;
+    const it = MONO_ELS[k], el = it.el, ring = it.ring;
+    const sig = S.theme + ':p' + pos + ':' + seats.map(s => S.players[s].name + colors[s]).join(',');
+    if (el.dataset.sig !== sig) {
+      el.dataset.sig = sig; ring.dataset.sig = sig;
+      el.className = 'monoBeam' + (seats.length > 1 ? ' multi' : '');
+      ring.className = 'monoRing' + (seats.length > 1 ? ' multi' : '');
+      el.dataset.seat = String(seats[0]); el.dataset.seats = seats.join(',');
+      ring.dataset.seat = String(seats[0]); ring.dataset.seats = seats.join(',');
+      el.style.setProperty('--tc', colors[0]); ring.style.setProperty('--tc', colors[0]);
+      if (colors[1]) { el.style.setProperty('--tc2', colors[1]); ring.style.setProperty('--tc2', colors[1]); }
+      else { el.style.removeProperty('--tc2'); ring.style.removeProperty('--tc2'); }
+      el.title = titles.join(' / '); ring.title = titles.join(' / ');
+      it.seats = seats; it.seat = seats[0]; it.kind = el.dataset.kind;
     }
   });
-  Object.keys(MONO_ELS).forEach(k => { if (!keys[k]) { try { MONO_ELS[k].el.remove(); } catch (e) {} delete MONO_ELS[k]; } });
+  Object.keys(MONO_ELS).forEach(k => { if (!keys[k]) { const it = MONO_ELS[k]; try { it.el.remove(); } catch (e) {} try { it.ring && it.ring.remove(); } catch (e) {} delete MONO_ELS[k]; } });
+  /* HUD 카드 안 미니 칩: 누가 어떤 독점까지 1곳 남았는지 (예: ⚠ 라인 1남음 / ⚠ 관광지 1남음) */
+  S.players.forEach(pl => {
+    const chip = pl.hudEl && pl.hudEl.querySelector('.hcMono'); if (!chip) return;
+    const mine = th.filter(t => t.seat === pl.i);
+    if (!mine.length) { chip.style.display = 'none'; chip.textContent = ''; chip.title = ''; return; }
+    const hasLine = mine.some(t => t.kinds.indexOf('line') >= 0), hasTour = mine.some(t => t.kinds.indexOf('tour') >= 0);
+    chip.textContent = '⚠ ' + (hasLine && hasTour ? '라인·관광지' : hasLine ? '라인' : '관광지') + ' 1남음';
+    chip.title = mine.map(t => `${t.labels.join(' · ')} 독점까지 1곳`).join(' / ');
+    chip.style.display = '';
+  });
   layoutMonoWarn();
   /* 1회 짧은 상단 배너 */
-  const active = new Set(th.map(t => t.seat + ':' + t.g));
+  const active = new Set();
+  th.forEach(t => t.keys.forEach(k => active.add(k)));
   Array.from(S._monoWarned).forEach(k => { if (!active.has(k)) S._monoWarned.delete(k); });
-  const fresh = th.filter(t => !S._monoWarned.has(t.seat + ':' + t.g));
+  const fresh = [];
+  th.forEach(t => t.keys.forEach((k, idx) => { if (!S._monoWarned.has(k)) fresh.push({ key: k, seat: t.seat, g: t.gs[idx], pos: t.pos, msg: `⚠ ${S.players[t.seat].name}님이 ${t.labels[idx]} 독점까지 1곳 남았습니다!` }); }));
   if (fresh.length) {
-    fresh.forEach(t => S._monoWarned.add(t.seat + ':' + t.g));
-    const msgOf = t => `⚠ ${S.players[t.seat].name}님이 ${T.groupNames[t.g]} 독점까지 1곳 남았습니다!`;
+    fresh.forEach(t => S._monoWarned.add(t.key));
+    const msgOf = t => `⚠ ${S.players[t.seat].name}님이 ${t.g === 8 ? '관광지 4곳' : lineName(t.g)} 독점까지 1곳 남았습니다!`;
     showBanner(msgOf(fresh[0]), 'mono', 2800);
     if (fresh.length > 1) setTimeout(() => { if (S && !S.over) showBanner(msgOf(fresh[1]), 'mono', 2600); }, 1500);
     log(msgOf(fresh[0]));
@@ -2853,7 +3099,7 @@ async function diceThrowAnim(v1, v2) {
   const p = cur();
   const st = dom.diceStage, sh = dom.diceShadow, zone = dom.diceZone;
   const c1 = dom.d1, c2 = dom.d2;
-  camFocusAt(0, 0, 1.55, 0, 300);
+  camFocusAt(0, 0, 1.38, 0, 300);
   zone.classList.add('rolling');
   hideBadge();
   c1.classList.remove('dbl'); c2.classList.remove('dbl');
@@ -2944,6 +3190,65 @@ async function diceRollAnim() {
 /* =========================================================================
    모달
    ========================================================================= */
+/* =========================================================================
+   v2.7 행동 쿨타임 15초 — 주사위·매입·증축·인수·우대권·무료증축·파발마·탈출 선택
+   모달: 상단 슬림 프로그레스 바 + 숫자(15s→5초 이하 주황→3초 이하 빨강) · 하단 액션바: #actTimer
+   시간 초과(0초) 시 안전한 기본 선택을 자동 실행하고, 플레이어가 입력하면 즉시 정지.
+   ========================================================================= */
+let ACTION_SECS = 15;
+let ATIMER = null;
+function timerEl() { return document.getElementById('actTimer'); }
+function stopActionTimer(pred) {
+  if (!ATIMER) return;
+  if (pred && !pred(ATIMER)) return;
+  cancelAnimationFrame(ATIMER.raf);
+  if (ATIMER.mount === 'modal') { try { ATIMER.el.remove(); } catch (e) {} }
+  else if (ATIMER.mount === 'act' && ATIMER.el) { ATIMER.el.classList.add('hidden'); ATIMER.el.innerHTML = ''; ATIMER.el.classList.remove('warn', 'danger'); }
+  ATIMER = null;
+}
+function timerRemaining() { return ATIMER ? Math.max(0, ATIMER.end - performance.now()) : 0; }
+function startActionTimer(opts) {
+  const mount = opts.mount || 'act';
+  const secs = opts.secs || ACTION_SECS;
+  const durMs = opts.durationMs != null ? Math.max(0, opts.durationMs) : secs * 1000;
+  if (ATIMER && ATIMER.key === (opts.key || '') && ATIMER.mount === mount) return ATIMER;   /* 같은 타이머는 유지(재시작 없음) */
+  stopActionTimer();
+  const html = `<div class="atbar"><i></i></div><span class="atnum">${Math.ceil(durMs / 1000)}s</span>${opts.hint ? `<span class="athint">${esc(opts.hint)}</span>` : ''}`;
+  let el;
+  if (mount === 'modal') {
+    el = document.createElement('div');
+    el.className = 'atimer modal'; el.dataset.key = opts.key || '';
+    el.innerHTML = html;
+    if (dom.modalCard) dom.modalCard.insertBefore(el, dom.modalCard.firstChild);
+  } else {
+    el = timerEl();
+    if (!el) return null;
+    el.innerHTML = html; el.dataset.key = opts.key || '';
+    el.classList.remove('hidden', 'warn', 'danger');
+  }
+  const t = { key: opts.key || '', mount, el, secs, end: performance.now() + durMs, raf: 0, onTimeout: opts.onTimeout, hint: opts.hint || '' };
+  ATIMER = t;
+  const bar = el.querySelector('.atbar i'), num = el.querySelector('.atnum');
+  const tick = () => {
+    if (ATIMER !== t) return;
+    const left = Math.max(0, t.end - performance.now());
+    if (bar) bar.style.width = (durMs > 0 ? (left / durMs) * 100 : 0).toFixed(1) + '%';
+    if (num) num.textContent = Math.ceil(left / 1000) + 's';
+    el.classList.toggle('warn', left <= 5000 && left > 3000);
+    el.classList.toggle('danger', left <= 3000 && left > 0);
+    if (left <= 0) {
+      ATIMER = null;
+      if (t.mount === 'modal') { try { t.el.remove(); } catch (e) {} }
+      else if (t.el) { t.el.classList.add('hidden'); t.el.innerHTML = ''; t.el.classList.remove('warn', 'danger'); }
+      if (window.__marble) window.__marble._lastTimerTimeout = { key: t.key, t: Date.now() };
+      try { t.onTimeout && t.onTimeout(); } catch (e) {}
+      return;
+    }
+    t.raf = requestAnimationFrame(tick);
+  };
+  tick();
+  return t;
+}
 function openModal(html, cls = '') {
   dom.modalCard.className = cls;
   dom.modalCard.innerHTML = html;
@@ -2952,6 +3257,7 @@ function openModal(html, cls = '') {
   dom.modalLayer.classList.add('show');
 }
 function closeModal() {
+  stopActionTimer(t => t.mount === 'modal');
   dom.modalLayer.classList.remove('show');
   dom.modalLayer.classList.add('hidden');
 }
@@ -2991,7 +3297,8 @@ function askBuyModal(p, pos) {
       <div class="bgrid">${opts}</div>
       <div class="mbtns"><button class="mbtn ghost" id="mSkip" style="flex:1">건너뛰기</button></div>`);
     let done = false;
-    const fin = v => { if (done) return; done = true; closeModal(); res(v); };
+    const fin = v => { if (done) return; done = true; stopActionTimer(t => t.mount === 'modal'); closeModal(); res(v); };
+    startActionTimer({ key: 'buy:' + pos, secs: ACTION_SECS, hint: '시간 초과 시 건너뛰기', mount: 'modal', onTimeout: () => { sfx('tap'); log(`${p.name}: ${inf.n} 매입 시간 초과 — 건너뜀`); fin(null); } });
     $('#mSkip').onclick = () => { sfx('tap'); log(`${p.name}: ${inf.n} 매입을 건너뜀`); fin(null); };
     $$('.bopt', dom.modalCard).forEach(btn => {
       btn.onclick = () => { if (btn.disabled) return; sfx('tap'); fin(+btn.dataset.t); };
@@ -3035,7 +3342,8 @@ function askBuildModal(p, pos, costs, maxLv) {
       <div class="bgrid">${opts}</div>
       <div class="mbtns"><button class="mbtn ghost" id="bSkip" style="flex:1">나중에 짓기</button></div>`);
     let done = false;
-    const fin = v => { if (done) return; done = true; closeModal(); res(v); };
+    const fin = v => { if (done) return; done = true; stopActionTimer(t => t.mount === 'modal'); closeModal(); res(v); };
+    startActionTimer({ key: 'build:' + pos, secs: ACTION_SECS, hint: '시간 초과 시 나중에 짓기', mount: 'modal', onTimeout: () => { sfx('tap'); log(`${p.name}: ${inf.n} 증축 시간 초과 — 나중에`); fin(null); } });
     $$('.bopt', dom.modalCard).forEach(btn => {
       btn.onclick = () => {
         if (btn.disabled) return;
@@ -3077,7 +3385,12 @@ function askUpgradeModal(p, ups, title = '무료 증축 — 내 땅 1곳 고르�
       <div class="ulist">${rows}</div>
       <div class="mbtns"><button class="mbtn ghost" id="uSkip" style="flex:1">그냥 지나가기</button></div>`);
     let done = false;
-    const fin = v => { if (done) return; done = true; closeModal(); res(v); };
+    const fin = v => { if (done) return; done = true; stopActionTimer(t => t.mount === 'modal'); closeModal(); res(v); };
+    startActionTimer({ key: 'upgrade:' + p.i, secs: ACTION_SECS, hint: '시간 초과 시 가장 값진 내 땅 자동 증축', mount: 'modal', onTimeout: () => {
+      const best = ups.slice().sort((x, y) => (bldVal(y, S.levels[y] + 1) + LAYOUT[y].price) - (bldVal(x, S.levels[x] + 1) + LAYOUT[x].price))[0];
+      sfx('tap'); log(`${p.name}: 무료 증축 시간 초과 — ${T.props[LAYOUT[best].p].n} 자동 증축`);
+      fin(best);
+    } });
     $$('.uitem', dom.modalCard).forEach(btn => { btn.onclick = () => { sfx('tap'); fin(+btn.dataset.pos); }; });
     $('#uSkip').onclick = () => { sfx('tap'); fin(null); };
     if (window.__marble && window.__marble.autoConfirm) setTimeout(() => fin(ups[0]), 260);
@@ -3093,7 +3406,7 @@ function fxSummary(card) {
     case 'voucher': return '🛡 우대권 획득';
     case 'ticket': return '🎫 탈출권 획득';
     case 'downAll': return '전원 건물 1단계 ▼';
-    case 'mv0': return `${T.corners.start}(으)로 이동 · 월급 ${T.fmt(SALARY)}`;
+    case 'mv0': return `${T.corners.start} 정확히 도착 · 월급 2배 ${T.fmt(START_EXACT)} + 무료 증축`;
     case 'mvJail': return `${T.corners.jail}(으)로 이동!`;
     case 'mvFund': return `${T.corners.fund} 기금 획득`;
     case 'upOwn': return '내 땅 1곳 무료 증축';
@@ -3227,8 +3540,8 @@ function startGame(cfg, opts = {}) {
   themeBg(cfg.theme);
   dom.intro.classList.add('hidden');
   dom.game.classList.remove('hidden');
-  dom.travelBanner.classList.add('hidden');
-  dom.cells.classList.remove('travelPick');
+  clearTravelHighlights(); stopTravelTimer();
+  viewReset(false);
   buildBoard();
   buildTokens();
   buildHudCards();
@@ -3276,8 +3589,8 @@ function goHome(silentNet) {
   if (!silentNet && typeof Net !== 'undefined' && Net.active) Net.leave();
   closeModal();
   dom.pickLayer.classList.add('hidden');
-  dom.travelBanner.classList.add('hidden');
-  dom.cells.classList.remove('travelPick');
+  clearTravelHighlights(); stopTravelTimer();
+  viewReset(false);
   document.body.dataset.screen = 'intro';
   dom.game.classList.add('hidden');
   dom.intro.classList.remove('hidden');
@@ -3317,7 +3630,7 @@ function setAction() {
     roll.disabled = true; jb.classList.add('hidden');
     roll.textContent = '👀 관전 중…'; sub = '🤖 AI가 주사위를 굴립니다';
   } else if (p && p.jail > 0) {
-    roll.disabled = false; roll.textContent = p.ticket ? '🎫 탈출권으로 나가기!' : '🎲 유배 탈출 시도!';
+    roll.disabled = false; roll.textContent = p.ticket ? '🎲 더블 도전 (탈출권 보유)' : '🎲 유배 탈출 시도!';
     if (p.money >= JAIL_FINE) { jb.classList.remove('hidden'); jb.textContent = `⛓ 보석금 ${T.fmt(JAIL_FINE)} 내고 나가기`; } else jb.classList.add('hidden');
     sub = `${T.corners.jail}에 갇혀 있어요 (⛓ ${p.jail}턴 남음) — 더블이면 즉시 탈출!`;
   } else {
@@ -3325,6 +3638,25 @@ function setAction() {
     sub = `이번 수: ${p ? p.lap : 1}바퀴 · 건설 한도 ${p ? T.tiers[maxLevelFor(p)] : ''}`;
   }
   dom.turnSub.textContent = sub;
+  syncRollTimer();
+}
+
+/* v2.7: 주사위 차례 대기 타이머 — 15초 안에 굴리지 않으면 자동으로 주사위를 굴린다 */
+function syncRollTimer() {
+  if (!S || S.isGuest) return;
+  const p = cur();
+  const modalOpen = dom.modalLayer.classList.contains('show');
+  const canRoll = !!(S && !S.over && S.phase === 'play' && !S.busy && !S.travelMode && !modalOpen && p && !p.isAI && !p.remote);
+  if (canRoll) {
+    const key = 'roll:' + p.i + ':' + (S.turns || 0) + ':' + (S.round || 0);
+    startActionTimer({ key, secs: ACTION_SECS, hint: `${ACTION_SECS}초 후 자동 주사위`, mount: 'act', onTimeout: () => {
+      if (!S || S.over || S.busy || S.travelMode || cur() !== p) return;
+      if (dom.modalLayer.classList.contains('show')) return;
+      toast('⏱ 시간 초과 — 자동으로 주사위를 굴려요!', 'info');
+      log(`${p.name}: ⏱ ${ACTION_SECS}초 시간 초과 — 자동 주사위`);
+      doRoll();
+    } });
+  } else if (ATIMER && ATIMER.key.indexOf('roll:') === 0) stopActionTimer(t => t.key.indexOf('roll:') === 0);
 }
 
 /* =========================================================================
@@ -3410,11 +3742,10 @@ async function movePlayer(p, steps) {
   if (typeof Net !== 'undefined' && Net.hosting) Net.pushFeed('move', { seat: p.i, path });
 }
 
+/* v2.7: 라인 독점(0~3 = 변 인덱스) 또는 관광지 4곳 독점(8). 같은 색 작은 그룹 독점은 없음 */
 function checkMonopoly(p) {
-  for (let g = 0; g < 9; g++) {
-    const gp = GROUP_POS[g];
-    if (gp.length && gp.every(pos => S.owners[pos] === p.i)) return g;
-  }
+  for (let k = 0; k < 4; k++) if (SIDE_POS[k].length && SIDE_POS[k].every(pos => S.owners[pos] === p.i)) return k;
+  if (TOUR_POS.every(pos => S.owners[pos] === p.i)) return 8;
   return -1;
 }
 
@@ -3440,7 +3771,7 @@ async function collectFund(p) {
 async function goJail(p) {
   const T = THEMES[S.theme];
   p.pos = 10; p.jail = JAIL_TURNS; p.jailEver = true; p.freedPending = false; p.travelPending = false;
-  if (S.travelMode) { S.travelMode = false; dom.cells.classList.remove('travelPick'); dom.travelBanner.classList.add('hidden'); }
+  if (S.travelMode) { S.travelMode = false; clearTravelHighlights(); stopTravelTimer(); viewReset(true); }
   layoutTokens(); updateHUD();
   camCell(10, 2.05, -4, 380);
   await wait(340);
@@ -3493,9 +3824,8 @@ function aiBuyChoice(p, pos) {
   const sp = LAYOUT[pos];
   if (p.money < sp.price) return null;
   const maxLv = maxLevelFor(p);
-  const gp = GROUP_POS[sp.g];
-  const wouldWin = gp.filter(x => x !== pos).every(x => S.owners[x] === p.i);
-  const reserve = wouldWin ? 0 : (S.turns <= 8 ? 12 : (gp.some(x => S.owners[x] === p.i) ? 18 : 50));
+  const wouldWin = completesMonopoly(p, pos);
+  const reserve = wouldWin ? 0 : (S.turns <= 8 ? 12 : (ownsInSameSet(p, pos) ? 18 : 50));
   let target = 0;
   for (let t = 0; t <= maxLv; t++) if (sp.price + bldVal(pos, t) + reserve <= p.money) target = t;
   return target;
@@ -3670,7 +4000,8 @@ function askVoucherModal(payer, pos, owner, toll) {
     const pl = voucherPayload(payer, pos, owner, toll);
     openModal(voucherModalHTML(pl, 'v'), 'vchm');
     let done = false;
-    const fin = v => { if (done) return; done = true; closeModal(); res(v); };
+    const fin = v => { if (done) return; done = true; stopActionTimer(t => t.mount === 'modal'); closeModal(); res(v); };
+    startActionTimer({ key: 'voucher:' + pos, secs: ACTION_SECS, hint: `시간 초과 시 아끼기 (통행료 지불)`, mount: 'modal', onTimeout: () => { sfx('tap'); log(`${payer.name}: 우대권 선택 시간 초과 — 아끼고 통행료 지불`); fin(false); } });
     const sb = $('#vSave'), ub = $('#vUse');
     if (sb) sb.onclick = () => { sfx('tap'); log(`${payer.name}: 우대권을 아끼고 통행료 지불`); fin(false); };
     if (ub) ub.onclick = () => { sfx('tap'); fin(true); };
@@ -3856,10 +4187,9 @@ async function offerTakeover(p, pos, owner) {
   await wait(340);
   let yes = false;
   if (p.isAI) {
-    const gp = GROUP_POS[sp.g];
-    const wouldWin = gp.filter(x => x !== pos).every(x => S.owners[x] === p.i);
+    const wouldWin = completesMonopoly(p, pos);
     const reserve = wouldWin ? 0 : 60;
-    yes = p.money - price >= reserve && (wouldWin || (gp.some(x => S.owners[x] === p.i) && p.money - price >= 120));
+    yes = p.money - price >= reserve && (wouldWin || (ownsInSameSet(p, pos) && p.money - price >= 120));
     await wait(200);
   } else if (p.remote) {
     yes = !!(await Net.remoteAsk(p, 'takeover', takeoverPayload(p, pos, owner)));
@@ -3883,7 +4213,8 @@ function askTakeoverModal(p, pos, owner, price) {
         <button class="mbtn primary" id="tkYes">인수 · ${T.fmt(price)}</button>
       </div>`);
     let done = false;
-    const fin = v => { if (done) return; done = true; closeModal(); res(v); };
+    const fin = v => { if (done) return; done = true; stopActionTimer(t => t.mount === 'modal'); closeModal(); res(v); };
+    startActionTimer({ key: 'takeover:' + pos, secs: ACTION_SECS, hint: '시간 초과 시 그냥 지나가기', mount: 'modal', onTimeout: () => { sfx('tap'); log(`${p.name}: ${inf.n} 인수 시간 초과 — 그냥 지나감`); fin(false); } });
     $('#tkNo').onclick = () => { sfx('tap'); fin(false); };
     $('#tkYes').onclick = () => { sfx('tap'); fin(true); };
     if (window.__marble && window.__marble.autoConfirm) setTimeout(() => fin(true), 260);
@@ -4011,15 +4342,10 @@ async function applyCard(p, card) {
     log('📢 반값 대방출 — 전원 건물 1단계 ▼');
     await wait(900);
   } else if (fx.t === 'mv0') {
-    p.pos = 0; p.lap++; layoutTokens(); updateHUD();
-    camCell(0, 1.95, -4, 340); await wait(360);
-    flyCoins(bankAnchor(), chipEl(p), SALARY, 'in');
-    addMoney(p, SALARY);
-    floatOnEl(chipEl(p), '+' + T.fmt(SALARY), 'gold');
-    floatAtCell(0, `${T.corners.start} · ${p.lap}바퀴`, 'gold');
-    toast(`${T.corners.start}(으)로 이동! 월급 ${T.fmt(SALARY)} · ${p.lap}바퀴`, 'gold');
-    log(`${p.name} ${T.corners.start}(으)로 이동 (월급 ${T.fmt(SALARY)} · ${p.lap}바퀴)`);
-    await wait(680);
+    /* v2.7: 카드로 출발지에 '정확히 도착'해도 일반 주사위 도착과 100% 동일 — 월급 2배(+40) + lap+1 + 내 땅 무료 증축 모달 */
+    p.pos = 0; layoutTokens(); updateHUD();
+    await wait(60);
+    await resolveLanding(p);
   } else if (fx.t === 'mvJail') {
     await goJail(p);
   } else if (fx.t === 'mvFund') {
@@ -4198,22 +4524,159 @@ async function resolveLanding(p) {
 /* =========================================================================
    파발마 / 우주여행 — 다음 턴 원하는 칸 클릭 이동
    ========================================================================= */
+function clearTravelHighlights() {
+  dom.cells.classList.remove('travelPick');
+  if (dom.sprites) dom.sprites.classList.remove('travelPick');
+  $$('.cell.travelTarget', dom.cells).forEach(c => c.classList.remove('travelTarget'));
+  $$('.cell.sel-cur', dom.cells).forEach(c => c.classList.remove('sel-cur'));
+  dom.travelBanner.classList.add('hidden');
+}
+let TRAVEL_TM = null;
+function stopTravelTimer() { stopActionTimer(t => t.key.indexOf('travel:') === 0 || t.key.indexOf('gtravel:') === 0); TRAVEL_TM = null; }
+function armTravelTimer(mount, durationMs) {
+  if (!TRAVEL_TM) return;
+  startActionTimer({ key: TRAVEL_TM.key, secs: ACTION_SECS, hint: TRAVEL_TM.hint, mount, durationMs, onTimeout: TRAVEL_TM.onTimeout });
+}
+function travelBannerHTML(p) {
+  const T = THEMES[S.theme];
+  const who = p.isAI ? 'AI가 목적지를 고르는 중…' : (p.remote ? `${esc(p.name)}님이 목적지 칸을 고르는 중…` : '이동할 칸을 탭하세요!');
+  const btn = p.isAI ? '' : `<button class="tbBtn" id="tplBtn" type="button">📋 목록에서 고르기</button>`;
+  return `<div class="tbRow"><b>🐎 ${esc(T.corners.station)} — ${who}</b>${btn}</div>
+    <small>출발지를 지나면 월급 ${T.fmt(SALARY)} + 바퀴 +1 · 정확히 도착하면 2배 ${T.fmt(START_EXACT)} + 무료 증축 · 두 손가락으로 확대/축소, 드래그로 이동</small>`;
+}
+function wireTravelBanner(onList) {
+  const btn = document.getElementById('tplBtn'); if (!btn) return;
+  btn.onclick = e => { if (e && e.stopPropagation) e.stopPropagation(); sfx('tap'); onList && onList(); };
+}
+function travelStats(pos, from) {
+  const steps = (pos - from + 40) % 40;
+  return { steps, pass: pos !== 0 && (from + steps) >= 40, exact: pos === 0 };
+}
+function travelScore(p, t) {
+  const steps = (t - p.pos + 40) % 40;
+  let score = -steps * 0.15;
+  const passStart = (p.pos + steps) >= 40 && t !== 0;
+  if (passStart) score += 26;
+  const sp = LAYOUT[t];
+  if (sp.t === 'prop') {
+    const own = S.owners[t];
+    if (own === p.i) score += 45 + (S.levels[t] < maxLevelFor(p) ? 30 : 0);
+    else if (own < 0) {
+      if (sp.price <= p.money) {
+        score += 62 + sp.price * 0.4;
+        if (completesMonopoly(p, t)) score += 400;
+        else if (ownsInSameSet(p, t)) score += 30;
+      } else score -= 10;
+    } else {
+      const toll = ECON[t].toll[S.levels[t]];
+      score -= Math.min(60, toll * 1.4) + 25;
+    }
+  } else if (sp.t === 'corner') {
+    if (sp.c === 'start') score += 85;
+    else if (sp.c === 'fund') score += 45 + S.fund * 0.6;
+    else if (sp.c === 'jail') score -= 140;
+    else score -= 6;
+  } else if (sp.t === 'special') {
+    if (sp.k === 'gift') score += 24; else if (sp.k === 'tax') score -= 26; else score -= 12;
+  } else if (sp.t === 'card') score += 14;
+  return score;
+}
+function travelOptsFor(p) {
+  const T = THEMES[S.theme], out = [];
+  for (let i = 0; i < 40; i++) {
+    if (i === p.pos) continue;
+    const sp = LAYOUT[i], st = travelStats(i, p.pos);
+    let name = cellLabel(i), group = '', gcolor = '#999', info = '', cat = [];
+    if (sp.t === 'prop') {
+      const inf = T.props[sp.p], own = S.owners[i], lv = S.levels[i];
+      group = sp.tour ? '관광지' : T.groupNames[sp.g]; gcolor = T.groupColors[sp.g]; name = inf.n;
+      if (own < 0) { info = `빈 땅 · 땅값 ${T.fmt(sp.price)}`; cat.push('empty'); }
+      else if (own === p.i) { info = `내 땅 · ${T.tiers[lv]}${lv < 3 ? ' · 증축 가능' : ' · 완성'}`; cat.push('mine'); }
+      else { info = `${S.players[own].name} 땅 · ${T.tiers[lv]} · 통행료 ${T.fmt(ECON[i].toll[lv])}`; }
+    } else if (sp.t === 'corner') {
+      group = '모서리'; gcolor = '#b8894a';
+      info = sp.c === 'start' ? `월급 2배 ${T.fmt(START_EXACT)} + 무료 증축` : sp.c === 'jail' ? `보석금 ${T.fmt(JAIL_FINE)} · ${JAIL_TURNS}턴` : sp.c === 'fund' ? `기금 ${T.fmt(S.fund)}` : '다음 턴 원하는 칸 이동';
+      cat.push('special');
+    } else if (sp.t === 'card') { group = T.cardBack; gcolor = '#8a6ad0'; info = `${T.deck} 뽑기`; cat.push('special'); }
+    else if (sp.t === 'special') { const m = T.special[sp.k]; group = '특수'; gcolor = '#7a9a4a'; info = m ? `${m[0]} ${sp.amt ? T.fmt(sp.amt) : ''}` : ''; cat.push('special'); }
+    out.push({ pos: i, name, group, gcolor, info, cat, steps: st.steps, pass: st.pass, exact: st.exact, tour: !!sp.tour, score: travelScore(p, i) });
+  }
+  const top = new Set(out.slice().sort((a, b) => b.score - a.score).slice(0, 6).map(o => o.pos));
+  out.forEach(o => { o.rec = !!o.tour || top.has(o.pos); });
+  return out;
+}
+/* v2.7: 손가락으로 작은 ◇ 칸을 찍기 어려운 문제 해결 — [목록에서 고르기] 큼직한 선택 모달 */
+function openTravelPicker(p, onPick, onCancel) {
+  const T = THEMES[S.theme];
+  const opts = travelOptsFor(p);
+  const tabs = [['rec', '추천·관광지'], ['empty', '빈 땅'], ['mine', '내 땅'], ['special', '출발·특수']];
+  openModal(`
+    <div class="tpmHead"><b>🐎 ${esc(T.corners.station)} — 이동할 칸 선택</b><span style="margin-left:auto;font-size:10.5px">보드 탭도 가능</span></div>
+    <div class="tpTabs">${tabs.map((t, i) => `<button class="tpTab ${i === 0 ? 'sel' : ''}" data-tab="${t[0]}" type="button">${t[1]}</button>`).join('')}</div>
+    <div class="tpList" id="tpList"></div>
+    <div class="tpmBtns"><button class="mbtn ghost" id="tpClose" type="button">닫고 보드에서 직접 탭하기</button></div>`, 'travelPickM');
+  let tab = 'rec';
+  const renderList = () => {
+    const list = document.getElementById('tpList'); if (!list) return;
+    let arr = opts.filter(o => tab === 'rec' ? o.rec : o.cat.includes(tab));
+    if (tab === 'rec') arr.sort((a, b) => b.score - a.score);
+    else if (tab === 'empty') arr.sort((a, b) => (LAYOUT[a.pos].price - LAYOUT[b.pos].price) || (a.steps - b.steps));
+    else arr.sort((a, b) => a.steps - b.steps);
+    if (!arr.length) { list.innerHTML = `<div style="padding:10px;text-align:center;font-size:12px;color:var(--panelSub)">이 분류에 고를 수 있는 칸이 없어요</div>`; return; }
+    list.innerHTML = arr.map(o => {
+      const pass = o.exact ? `<span class="tpiPass exact">출발 정확히 도착 +${T.fmt(START_EXACT)}</span>` : (o.pass ? `<span class="tpiPass pass">출발지 경유 +${T.fmt(SALARY)}</span>` : `<span class="tpiPass none">${o.steps}칸</span>`);
+      const cls = o.exact || o.pass ? 'try' : '';
+      return `<button class="tpItem ${cls}" data-pos="${o.pos}" type="button" data-tab-item="${o.pos}">
+        <span class="tpiNm"><b><span class="gchip" style="background:${o.gcolor}"></span>${esc(o.name)}</b><small>${esc(o.group)} · ${esc(o.info)} · ${o.steps}칸</small></span>${pass}</button>`;
+    }).join('');
+    $$('.tpItem', list).forEach(b => { b.onclick = () => { sfx('tap'); onPick(+b.dataset.pos); }; });
+  };
+  $$('.tpTab', dom.modalCard).forEach(b => { b.onclick = () => { sfx('tap'); tab = b.dataset.tab; $$('.tpTab', dom.modalCard).forEach(x => x.classList.toggle('sel', x === b)); renderList(); }; });
+  const cl = document.getElementById('tpClose'); if (cl) cl.onclick = () => { sfx('tap'); onCancel && onCancel(); };
+  renderList();
+  window.__marble && (window.__marble._lastTravelPicker = { tabs: tabs.map(t => t[1]), n: opts.length, at: Date.now() });
+}
+function hostOpenTravelList(p) {
+  const rem = timerRemaining();
+  openTravelPicker(p, pos => { closeModal(); if (S && S.travelMode && !S.over && cur() === p) travelTo(pos); }, () => { const r2 = timerRemaining(); closeModal(); armTravelTimer('act', r2); });
+  armTravelTimer('modal', rem);
+}
 function enterTravelMode(p) {
   S.travelMode = true; p.travelPending = false;
   const T = THEMES[S.theme];
+  clearTravelHighlights();
   dom.cells.classList.add('travelPick');
-  $$('.cell', dom.cells).forEach((c, i) => c.classList.toggle('sel-cur', i === p.pos));
+  dom.sprites.classList.add('travelPick');
+  $$('.cell', dom.cells).forEach(c => { const i = +c.dataset.i; c.classList.toggle('travelTarget', i !== p.pos); c.classList.toggle('sel-cur', i === p.pos); });
+  dom.travelBanner.innerHTML = travelBannerHTML(p);
   dom.travelBanner.classList.remove('hidden');
-  dom.travelBanner.innerHTML = `<b>🐎 ${esc(T.corners.station)} — ${p.isAI ? 'AI가 목적지를 고르는 중…' : (p.remote ? `${esc(p.name)}님이 목적지 칸을 고르는 중…` : '이동할 칸을 보드에서 클릭하세요!')}</b>
-    <small>출발지를 지나면 월급 ${T.fmt(SALARY)} + 바퀴 +1 · 정확히 도착하면 2배 ${T.fmt(START_EXACT)} + 무료 증축</small>`;
   camReset(360);
   updateHUD(); setAction();
-  if (p.isAI) setTimeout(() => { if (S && S.travelMode && !S.over && cur() === p) aiTravel(p); }, 800);
-  else if (p.remote) {
+  stopTravelTimer();
+  if (p.isAI) {
+    wireTravelBanner(null);
+    setTimeout(() => { if (S && S.travelMode && !S.over && cur() === p) aiTravel(p); }, 800);
+  } else if (p.remote) {
+    wireTravelBanner(null);
+    viewZoomForTravel();
     Net.remoteAsk(p, 'travel', { seat: p.i, from: p.pos }).then(target => {
-      if (target != null && S && S.travelMode && !S.over) travelTo(+target);
+      if (target != null && S && S.travelMode && !S.over && cur() === p) travelTo(+target);
+      else if (S && S.travelMode && !S.over && cur() === p) { const tgt = p.pos === 0 ? 1 : 0; travelTo(tgt); }
     });
-  } else { sfx('travel'); log(`${p.name}: ${T.corners.station} — 이동할 칸을 클릭하세요`); }
+  } else {
+    viewZoomForTravel();
+    wireTravelBanner(() => hostOpenTravelList(p));
+    sfx('travel'); log(`${p.name}: ${T.corners.station} — 이동할 칸을 탭하거나 [목록에서 고르기]로 고르세요`);
+    TRAVEL_TM = { key: 'travel:' + p.i + ':' + (S.turns || 0) + ':' + p.pos, hint: '시간 초과 시 출발지로 자동 이동', onTimeout: () => {
+      if (!S || !S.travelMode || S.over || S.busy || cur() !== p) return;
+      closeModal();
+      const tgt = p.pos === 0 ? 1 : 0;
+      toast('⏱ 시간 초과 — 출발지로 자동 이동!', 'info');
+      log(`${p.name}: 파발마 선택 시간 초과 — 출발지로 자동 이동`);
+      travelTo(tgt);
+    } };
+    armTravelTimer('act');
+  }
 }
 
 function aiTravel(p) {
@@ -4221,34 +4684,8 @@ function aiTravel(p) {
   let best = -1, bestScore = -1e9;
   for (let t = 0; t < 40; t++) {
     if (t === p.pos) continue;
-    const steps = (t - p.pos + 40) % 40;
-    let score = -steps * 0.15;
-    const passStart = (p.pos + steps) >= 40 && t !== 0;
-    if (passStart) score += 26;
-    const sp = LAYOUT[t];
-    if (sp.t === 'prop') {
-      const own = S.owners[t];
-      if (own === p.i) score += 45 + (S.levels[t] < maxLevelFor(p) ? 30 : 0);
-      else if (own < 0) {
-        if (sp.price <= p.money) {
-          score += 62 + sp.price * 0.4;
-          const gp = GROUP_POS[sp.g];
-          if (gp.filter(x => x !== t).every(x => S.owners[x] === p.i)) score += 400;
-          else if (gp.some(x => S.owners[x] === p.i)) score += 30;
-        } else score -= 10;
-      } else {
-        const toll = ECON[t].toll[S.levels[t]];
-        score -= Math.min(60, toll * 1.4) + 25;
-      }
-    } else if (sp.t === 'corner') {
-      if (sp.c === 'start') score += 85;
-      else if (sp.c === 'fund') score += 45 + S.fund * 0.6;
-      else if (sp.c === 'jail') score -= 140;
-      else score -= 6;
-    } else if (sp.t === 'special') {
-      if (sp.k === 'gift') score += 24; else if (sp.k === 'tax') score -= 26; else score -= 12;
-    } else if (sp.t === 'card') score += 14;
-    if (score > bestScore) { bestScore = score; best = t; }
+    const sc = travelScore(p, t);
+    if (sc > bestScore) { bestScore = sc; best = t; }
   }
   if (best >= 0) travelTo(best);
 }
@@ -4260,19 +4697,19 @@ async function travelTo(target) {
   const steps = (target - p.pos + 40) % 40;
   if (steps === 0) {
     if (p.isAI) { endTravelNoMove(); }
-    else if (p.remote) { toast('지금 서 있는 칸이에요 — 다른 칸을 골라 주세요', 'info'); sfx('tap'); }
     else { toast('지금 서 있는 칸이에요 — 다른 칸을 골라 주세요', 'info'); sfx('tap'); }
     return;
   }
   S.travelMode = false;
-  dom.cells.classList.remove('travelPick');
-  $$('.cell.sel-cur', dom.cells).forEach(c => c.classList.remove('sel-cur'));
-  dom.travelBanner.classList.add('hidden');
+  clearTravelHighlights();
+  stopTravelTimer();
+  viewReset(true);
   S.busy = true; setAction();
   sfx('travel');
   const nm = cellLabel(target);
   toast(`🐎 ${p.name} — ${nm}(으)로 파발마 출발! (${steps}칸)`, 'gold');
   log(`${p.name} ${T.corners.station}에서 ${nm}(으)로 파발마 이동 (${steps}칸)`);
+  if (typeof Net !== 'undefined' && Net.hosting) Net.pushFeed('toast', { msg: `🐎 ${p.name} — ${nm}(으)로 파발마 출발! (${steps}칸)`, kind: 'gold' });
   const c = cellCenter(target), pr = project(c.x, c.y);
   camFocusAt(pr.x, pr.y, 1.45, 0, 340);
   await wait(320);
@@ -4284,8 +4721,9 @@ async function travelTo(target) {
 }
 function endTravelNoMove() {
   S.travelMode = false;
-  dom.cells.classList.remove('travelPick');
-  dom.travelBanner.classList.add('hidden');
+  clearTravelHighlights();
+  stopTravelTimer();
+  viewReset(true);
   endTurn();
 }
 
@@ -4336,12 +4774,21 @@ function startTurn(extra = false) {
   if (!extra) { S.doubles = 0; S.turns = (S.turns || 0) + 1; }
   S.busy = false;
   if (!extra) dom.diceMsg.textContent = '주사위를 굴려 보세요';
+  stopActionTimer(t => t.key.indexOf('roll:') === 0 || t.key.indexOf('groll:') === 0);
   (async () => {
-    if (p.jail > 0 && p.ticket) {
+    /* v2.7: 탈출권은 자동 소모하지 않는다 — [탈출권 사용 / 보석금 / 더블 도전] 직접 선택(원격 게스트는 'turn' 질문에서) · AI 봇은 기존처럼 즉시 자동 사용 */
+    if (p.jail > 0 && p.ticket && p.isAI) {
       p.ticket = false; p.jail = 0; p.freedPending = false;
+      updateHUD();
       await freedomCutscene(p, true);
       if (!S || S.over) return;
-    } else if (p.jail === 0 && p.freedPending) {
+    } else if (p.jail > 0 && p.ticket && !p.remote) {
+      const choice = await askJailTicketModal(p);
+      if (!S || S.over) return;
+      if (choice === 'ticket') { p.ticket = false; p.jail = 0; p.freedPending = false; updateHUD(); await freedomCutscene(p, true); if (!S || S.over) return; }
+      else if (choice === 'fine') { await payJailFine(p, true); if (!S || S.over) return; }
+    }
+    if (p.jail === 0 && p.freedPending) {
       p.freedPending = false;
       await freedomCutscene(p, false);
       if (!S || S.over) return;
@@ -4357,12 +4804,45 @@ function startTurn(extra = false) {
 
 async function awaitRemoteTurn(p) {
   if (!S || S.over || p.bankrupt) return;
-  const ask = { seat: p.i, jail: p.jail, fine: JAIL_FINE, canFine: p.jail > 0 && p.money >= JAIL_FINE, canRoll: true };
+  const ask = { seat: p.i, jail: p.jail, fine: JAIL_FINE, canFine: p.jail > 0 && p.money >= JAIL_FINE, canRoll: true, ticket: p.jail > 0 && !!p.ticket };
   const ans = await Net.remoteAsk(p, 'turn', ask);
   if (!S || S.over || S.busy || cur() !== p) return;
-  if (ans === 'fine') { await payJailFine(p, true); if (!S || S.over) return; }
+  if (ans === 'ticket' && p.jail > 0 && p.ticket) {
+    p.ticket = false; p.jail = 0; p.freedPending = false; updateHUD();
+    await freedomCutscene(p, true);
+    if (!S || S.over) return;
+  } else if (ans === 'fine' && p.jail > 0) {
+    await payJailFine(p, true);
+    if (!S || S.over) return;
+  }
   if (!S || S.over || S.busy) return;
+  updateHUD();
+  if (p.travelPending) { enterTravelMode(p); return; }
   await doRoll();
+}
+
+/* v2.7: 유배지 탈출권 선택 모달 — [🎫 탈출권 사용 (공짜 탈출)] / [⛓ 보석금 N] / [🎲 더블 도전 (탈출권 아끼기)] · 15초 초과 시 더블 도전 */
+function askJailTicketModal(p) {
+  return new Promise(res => {
+    const T = THEMES[S.theme], fine = JAIL_FINE, canFine = p.money >= fine;
+    openModal(`
+      <div class="mhead"><span>⛓</span><span>${esc(T.corners.jail)} · 탈출 방법 선택</span></div>
+      <h3 class="mtitle" style="font-size:19px">🎫 ${esc(T.corners.jail)}에서 나가기</h3>
+      <p class="mdesc">탈출권을 갖고 있어요! <b>탈출권으로 공짜 탈출</b>하거나, 아끼고 <b>보석금</b>을 내거나, <b>더블 도전</b>으로 직접 나갈 수 있어요.</p>
+      <div class="mbal"><span>내 잔액 <b>${T.fmt(p.money)}</b></span><span>🎫 탈출권 <b>1장</b> · ⛓ ${p.jail}턴 남음</span></div>
+      <div class="jchoice">
+        <button class="mbtn primary" id="jTicket">🎫 탈출권 사용 (공짜 탈출)</button>
+        <button class="mbtn ghost" id="jFine" ${canFine ? '' : 'disabled'}>⛓ 보석금 ${T.fmt(fine)} 내고 탈출${canFine ? '' : ' (잔액 부족)'}</button>
+        <button class="mbtn ghost" id="jRoll">🎲 더블 도전 (탈출권 아끼기)</button>
+      </div>`, 'jailm');
+    let done = false;
+    const fin = v => { if (done) return; done = true; stopActionTimer(t => t.mount === 'modal'); closeModal(); res(v); };
+    startActionTimer({ key: 'jail:' + p.i, secs: ACTION_SECS, hint: '시간 초과 시 더블 도전(탈출권 아끼기)', mount: 'modal', onTimeout: () => { sfx('tap'); log(`${p.name}: 탈출 방법 선택 시간 초과 — 더블 도전(탈출권 아끼기)`); fin('roll'); } });
+    const tb = $('#jTicket'), fb = $('#jFine'), rb = $('#jRoll');
+    if (tb) tb.onclick = () => { sfx('tap'); fin('ticket'); };
+    if (fb) fb.onclick = () => { if (fb.disabled) return; sfx('tap'); fin('fine'); };
+    if (rb) rb.onclick = () => { sfx('tap'); fin('roll'); };
+  });
 }
 
 async function aiAct() {
@@ -4394,6 +4874,7 @@ async function doRoll() {
   if (!S || S.busy || S.over || S.travelMode) return;
   const p = cur();
   if (p.bankrupt) { endTurn(); return; }
+  stopActionTimer(t => t.key.indexOf('roll:') === 0 || t.key.indexOf('groll:') === 0);
   S.busy = true; setAction();
   if (window.__dbg) window.__dbg.push({ t: Date.now() % 100000, k: 'doRoll', seat: p.i, pos: p.pos, turn: S.turnIdx });
   const [d1, d2] = await diceRollAnim();
@@ -4473,7 +4954,7 @@ function stopEndFx() {
 
 /* 독점 완료 라인 하이라이트 — 그룹 칸 금빛 펄스 + 칸들을 잇는 황금 라인 드로잉 */
 async function monopolyLineFx(g) {
-  const gp = GROUP_POS[g];
+  const gp = monoSetPos(g);
   if (!gp || !gp.length) return;
   const cs = gp.map(i => cellCenter(i));
   const cx = cs.reduce((s, c) => s + c.x, 0) / cs.length, cy = cs.reduce((s, c) => s + c.y, 0) / cs.length;
@@ -4533,9 +5014,10 @@ function buildEndingData(winner, reason, g) {
   }).sort((a, b) => (a.rank - b.rank) || (b.ta - a.ta));
   let title, subtitle, badge;
   if (reason === 'monopoly') {
+    const ln = monoSetLabel(g);
     title = `${winner.name} 독점 천하!`;
-    subtitle = g === 8 ? '관광지 4곳을 모두 손에 넣었습니다!' : `${T.groupNames[g]} 색 라인을 모두 손에 넣었습니다!`;
-    badge = g === 8 ? '관광지 4곳 독점' : `${T.groupNames[g]} 독점`;
+    subtitle = g === 8 ? '관광지 4곳을 모두 손에 넣었습니다!' : `${ln}의 모든 땅을 손에 넣었습니다!`;
+    badge = g === 8 ? '관광지 4곳 독점' : `${ln} 독점`;
   } else if (reason === 'bankrupt') {
     title = '천하통일! 최후의 승자!';
     subtitle = `${winner.name}님이 마지막까지 살아남았습니다!`;
@@ -4546,11 +5028,11 @@ function buildEndingData(winner, reason, g) {
     badge = '총자산 1위';
   }
   return {
-    reason, g: g == null ? -1 : g, gname: g >= 0 ? T.groupNames[g] : '', title, subtitle, badge,
+    reason, g: g == null ? -1 : g, gname: g >= 0 ? monoSetLabel(g) : '', title, subtitle, badge,
     winnerName: winner.name, winnerSeat: winner.i, winnerCharIdx: winner.charIdx, winnerColor: winner.color,
     theme: S.theme, turns: S.turns || 0, rows: list,
     stats: Object.assign({ tolls: 0, tollTotal: 0, takeovers: 0, bankrupts: 0, vouchers: 0, builds: 0, buys: 0 }, S.stats || {}),
-    groupPos: (reason === 'monopoly' && g >= 0) ? GROUP_POS[g].slice() : []
+    groupPos: (reason === 'monopoly' && g >= 0) ? monoSetPos(g) : []
   };
 }
 
@@ -4656,8 +5138,8 @@ function showEnding(data, opts = {}) {
 async function endGame(winner, reason, g) {
   if (!S || S.over) return;
   S.over = true; S.busy = true; S.phase = 'over';
-  dom.travelBanner.classList.add('hidden');
-  dom.cells.classList.remove('travelPick');
+  clearTravelHighlights(); stopTravelTimer(); stopActionTimer();
+  viewReset(true);
   closeModal(); camReset(420); updateHUD(); setAction();
   const data = buildEndingData(winner, reason, g);
   window.__marble && (window.__marble.lastEnding = data);
@@ -4784,7 +5266,7 @@ function renderIntro() {
   if (rules.length >= 2) { const T = THEMES[U.theme]; rules[0].textContent = '초기 자금 ' + T.fmt(START_MONEY); rules[1].textContent = '월급 ' + T.fmt(SALARY); }
   if (note) {
     const T = THEMES[U.theme];
-    note.textContent = `색 라인·관광지 4곳 독점 즉시 승리(1곳 남으면 ⚠ 독점 위기!) · 턴 제한 없음(최후의 1인까지!) · ${T.corners.station} 도착 다음 턴 원하는 칸 클릭 이동 · ${T.corners.start} 정확히 도착 시 월급 2배(${T.fmt(START_EXACT)}) + 무료 증축 · 우대권(마패)은 쓸지 말지 직접 선택!`;
+    note.textContent = `한 변 땅 전체(라인 독점)·관광지 4곳 독점 즉시 승리(1곳 남으면 ⚠ 독점 위기!) · 턴 제한 없음(최후의 1인까지!) · ${T.corners.station} 도착 다음 턴 원하는 칸 클릭/목록 선택 이동 · ${T.corners.start} 정확히 도착 시 월급 2배(${T.fmt(START_EXACT)}) + 무료 증축 · 15초 무입력 시 자동 진행 · 우대권(마패)·탈출권은 직접 선택!`;
   }
   if (U.mode === 'online') { renderOnlinePanel(); return; }
   const cs = $('#countSeg');
@@ -4948,6 +5430,7 @@ function wireGame() {
   dom.cells.addEventListener('click', e => {
     const cell = e.target.closest('.cell');
     if (!cell || !S) return;
+    if (VIEW.suppressClick) { VIEW.suppressClick = false; return; }   /* v2.7: 드래그 팬(>6px) 뒤 클릭은 칸 선택으로 처리하지 않음 */
     const i = +cell.dataset.i;
     if (S.isGuest) {
       if (Net.guestTravelClick(i)) return;
@@ -4961,6 +5444,22 @@ function wireGame() {
     }
     showCellInfo(i);
   });
+  /* v2.7: 파발마 선택 중 건물·깃발·관광지·말 스프라이트를 탭해도 그 칸이 정확히 선택된다 */
+  dom.sprites.addEventListener('click', e => {
+    if (!S || S.over) return;
+    if (VIEW.suppressClick) { VIEW.suppressClick = false; return; }
+    const spr = e.target && e.target.closest ? e.target.closest('.spr') : null;
+    if (!spr) return;
+    const k = spr.dataset.k || '';
+    let pos = -1;
+    if (k[0] === 'p' || k[0] === 'f') pos = +k.slice(1);
+    else if (k.indexOf('corner') === 0) pos = +k.slice(6);
+    else if (k.indexOf('tok') === 0) { const pp = S.players[+k.slice(3)]; pos = pp ? pp.pos : -1; }
+    if (!(pos >= 0)) return;
+    if (S.isGuest) { if (Net.myAsk && Net.myAsk.kind === 'travel') { e.stopPropagation(); Net.guestTravelClick(pos); } return; }
+    if (S.travelMode && !S.busy && cur() && !cur().isAI && !cur().remote) { e.stopPropagation(); travelTo(pos); }
+  });
+  wireTravelView();
   dom.modalLayer.addEventListener('click', e => {
     if (e.target === dom.modalLayer && dom.modalCard.classList.contains('dsheet')) closeModal();
   });
@@ -5183,6 +5682,7 @@ const Net = (() => {
       /* RLS상 DELETE 불가 → 방장이 나가면 코드를 닫힌 표식으로 바꿔 4자리 방 코드를 회수하고 상태를 비운다 */
       if (wasHost) api('PATCH', `?code=eq.${code}`, { code: 'closed_' + code + '_' + Date.now().toString(36), state: { phase: 'closed', closedAt: new Date().toISOString() } }).catch(() => {});
     }
+    stopActionTimer(); stopTravelTimer(); clearTravelHighlights(); viewReset(false);
     if (S && S.isGuest) { S.over = true; }
     if (document.body.dataset.screen === 'game') { document.body.dataset.screen = 'intro'; dom.game.classList.add('hidden'); dom.intro.classList.remove('hidden'); closeModal(); }
     renderIntro();
@@ -5317,8 +5817,8 @@ const Net = (() => {
     themeBg(S.theme);
     document.body.dataset.screen = 'game';
     dom.intro.classList.add('hidden'); dom.game.classList.remove('hidden');
-    closeModal();
-    dom.travelBanner.classList.add('hidden'); dom.cells.classList.remove('travelPick');
+    closeModal(); stopActionTimer(); stopTravelTimer();
+    clearTravelHighlights(); viewReset(false);
     buildBoard(); buildTokens(); buildHudCards();
     applyWide(); fitBoard(); camReset(0);
     st.lastV = -1; st.lastFeed = 0; st.myAsk = null; st.answered = {};
@@ -5443,8 +5943,10 @@ const Net = (() => {
   function handleGuestAsk(ask) {
     if (!S || !S.isGuest) return;
     if (!ask) {
+      const had = !!st.myAsk;
       if (st.myAsk) { st.myAsk = null; if (!st.feedRunning) closeModal(); }
-      dom.cells.classList.remove('travelPick'); dom.travelBanner.classList.add('hidden');
+      if (had) { stopActionTimer(); stopTravelTimer(); }
+      if (S.travelMode || dom.cells.classList.contains('travelPick')) { clearTravelHighlights(); viewReset(true); }
       setAction();
       return;
     }
@@ -5454,15 +5956,48 @@ const Net = (() => {
     st.myAsk = ask;
     const T = THEMES[S.theme];
     if (ask.kind === 'turn') {
+      /* v2.7: 유배지+탈출권 보유 시 [탈출권 사용 / 보석금 / 더블 도전] 선택 모달 */
+      const pl = ask.payload || {};
+      if (pl.jail > 0 && pl.ticket) {
+        const canFine = !!pl.canFine, fine = pl.fine != null ? pl.fine : JAIL_FINE;
+        const me = S.players[S.mySeat] || {};
+        openModal(`
+          <div class="mhead"><span>⛓</span><span>${esc(T.corners.jail)} · 탈출 방법 선택</span></div>
+          <h3 class="mtitle" style="font-size:19px">🎫 ${esc(T.corners.jail)}에서 나가기</h3>
+          <p class="mdesc">탈출권을 갖고 있어요! <b>탈출권으로 공짜 탈출</b>하거나, 아끼고 <b>보석금</b>을 내거나, <b>더블 도전</b>으로 직접 나갈 수 있어요.</p>
+          <div class="mbal"><span>내 잔액 <b>${T.fmt(me.money || 0)}</b></span><span>🎫 탈출권 <b>1장</b> · ⛓ ${pl.jail}턴 남음</span></div>
+          <div class="jchoice">
+            <button class="mbtn primary" id="gJTicket" type="button">🎫 탈출권 사용 (공짜 탈출)</button>
+            <button class="mbtn ghost" id="gJFine" type="button" ${canFine ? '' : 'disabled'}>⛓ 보석금 ${T.fmt(fine)} 내고 탈출${canFine ? '' : ' (잔액 부족)'}</button>
+            <button class="mbtn ghost" id="gJRoll" type="button">🎲 더블 도전 (탈출권 아끼기)</button>
+          </div>`, 'jailm');
+        startActionTimer({ key: 'gjail:' + ask.id, secs: ACTION_SECS, hint: '시간 초과 시 더블 도전(탈출권 아끼기)', mount: 'modal', onTimeout: () => { sfx('tap'); sendAnswer(ask.id, 'roll'); } });
+        const tb = document.getElementById('gJTicket'); if (tb) tb.onclick = () => { sfx('tap'); sendAnswer(ask.id, 'ticket'); };
+        const fb = document.getElementById('gJFine'); if (fb) fb.onclick = () => { if (fb.disabled) return; sfx('tap'); sendAnswer(ask.id, 'fine'); };
+        const rb = document.getElementById('gJRoll'); if (rb) rb.onclick = () => { sfx('tap'); sendAnswer(ask.id, 'roll'); };
+      }
       setAction();
     } else if (ask.kind === 'travel') {
+      /* v2.7: 1.6× 확대 + 드래그 팬 + 이동 가능한 칸 반짝(.travelTarget) + [목록에서 고르기] */
+      clearTravelHighlights();
       dom.cells.classList.add('travelPick');
-      $$('.cell', dom.cells).forEach(c => c.classList.toggle('sel-cur', +c.dataset.i === ask.payload.from));
+      dom.sprites.classList.add('travelPick');
+      $$('.cell', dom.cells).forEach(c => { const i = +c.dataset.i; c.classList.toggle('travelTarget', i !== ask.payload.from); c.classList.toggle('sel-cur', i === ask.payload.from); });
+      dom.travelBanner.innerHTML = travelBannerHTML({ isAI: false, remote: false, name: (S.players[S.mySeat] || {}).name || '' });
       dom.travelBanner.classList.remove('hidden');
-      dom.travelBanner.innerHTML = `<b>🐎 ${esc(T.corners.station)} — 이동할 칸을 보드에서 클릭하세요!</b>
-        <small>출발지를 지나면 월급 ${T.fmt(SALARY)} + 바퀴 +1 · 정확히 도착하면 2배 ${T.fmt(START_EXACT)} + 무료 증축</small>`;
+      wireTravelBanner(() => guestOpenTravelList(ask));
+      viewZoomForTravel();
       camReset(360);
       setAction();
+      stopTravelTimer();
+      TRAVEL_TM = { key: 'gtravel:' + ask.id, hint: '시간 초과 시 출발지로 자동 이동', onTimeout: () => {
+        if (!S || !S.isGuest) return;
+        const my = Net.myAsk;
+        if (!my || my.id !== ask.id) return;
+        toast('⏱ 시간 초과 — 출발지로 자동 이동!', 'info');
+        sendAnswer(ask.id, 0);
+      } };
+      armTravelTimer('act');
     } else if (ask.kind === 'buy') {
       const pl = ask.payload;
       let opts = '';
@@ -5488,6 +6023,7 @@ const Net = (() => {
         <div class="mbtns"><button class="mbtn ghost" id="gSkip" style="flex:1">건너뛰기</button></div>`);
       $$('.bopt', dom.modalCard).forEach(btn => { btn.onclick = () => { if (btn.disabled) return; sfx('tap'); sendAnswer(ask.id, +btn.dataset.t); }; });
       const sk = document.getElementById('gSkip'); if (sk) sk.onclick = () => { sfx('tap'); sendAnswer(ask.id, null); };
+      startActionTimer({ key: 'gbuy:' + pl.pos, secs: ACTION_SECS, hint: '시간 초과 시 건너뛰기', mount: 'modal', onTimeout: () => { sfx('tap'); sendAnswer(ask.id, null); } });
     } else if (ask.kind === 'build') {
       const pl = ask.payload;
       let opts = '';
@@ -5513,6 +6049,7 @@ const Net = (() => {
         <div class="mbtns"><button class="mbtn ghost" id="gSkip" style="flex:1">나중에 짓기</button></div>`);
       $$('.bopt', dom.modalCard).forEach(btn => { btn.onclick = () => { if (btn.disabled) return; sfx('tap'); sendAnswer(ask.id, +btn.dataset.t); }; });
       const sk = document.getElementById('gSkip'); if (sk) sk.onclick = () => { sfx('tap'); sendAnswer(ask.id, null); };
+      startActionTimer({ key: 'gbuild:' + pl.pos, secs: ACTION_SECS, hint: '시간 초과 시 나중에 짓기', mount: 'modal', onTimeout: () => { sfx('tap'); sendAnswer(ask.id, null); } });
     } else if (ask.kind === 'upgrade') {
       const pl = ask.payload;
       let rows = '';
@@ -5531,6 +6068,10 @@ const Net = (() => {
         <div class="mbtns"><button class="mbtn ghost" id="gSkip" style="flex:1">그냥 지나가기</button></div>`);
       $$('.uitem', dom.modalCard).forEach(btn => { btn.onclick = () => { sfx('tap'); sendAnswer(ask.id, +btn.dataset.pos); }; });
       const sk = document.getElementById('gSkip'); if (sk) sk.onclick = () => { sfx('tap'); sendAnswer(ask.id, null); };
+      startActionTimer({ key: 'gupgrade:' + ask.id, secs: ACTION_SECS, hint: '시간 초과 시 가장 값진 내 땅 자동 증축', mount: 'modal', onTimeout: () => {
+        const o2 = (pl.options || []).slice().sort((x, y) => (bldVal(y.pos, y.lv + 1) + LAYOUT[y.pos].price) - (bldVal(x.pos, x.lv + 1) + LAYOUT[x.pos].price));
+        sfx('tap'); sendAnswer(ask.id, o2.length ? o2[0].pos : null);
+      } });
     } else if (ask.kind === 'takeover') {
       const pl = ask.payload;
       openModal(`
@@ -5542,6 +6083,7 @@ const Net = (() => {
         <div class="mbtns"><button class="mbtn ghost" id="gSkip">그냥 지나가기</button><button class="mbtn primary" id="gYes">인수 · ${T.fmt(pl.price)}</button></div>`);
       const no = document.getElementById('gSkip'); if (no) no.onclick = () => { sfx('tap'); sendAnswer(ask.id, false); };
       const yes = document.getElementById('gYes'); if (yes) yes.onclick = () => { sfx('tap'); sendAnswer(ask.id, true); };
+      startActionTimer({ key: 'gtakeover:' + pl.pos, secs: ACTION_SECS, hint: '시간 초과 시 그냥 지나가기', mount: 'modal', onTimeout: () => { sfx('tap'); sendAnswer(ask.id, false); } });
     } else if (ask.kind === 'voucher') {
       /* v2.6: 게스트도 자기 폰에서 [마패 사용 / 아끼기] 선택 */
       const pl = ask.payload;
@@ -5549,6 +6091,7 @@ const Net = (() => {
       const sb = document.getElementById('gvSave'), ub = document.getElementById('gvUse');
       if (sb) sb.onclick = () => { sfx('tap'); sendAnswer(ask.id, false); };
       if (ub) ub.onclick = () => { sfx('tap'); sendAnswer(ask.id, true); };
+      startActionTimer({ key: 'gvoucher:' + pl.pos, secs: ACTION_SECS, hint: '시간 초과 시 아끼기 (통행료 지불)', mount: 'modal', onTimeout: () => { sfx('tap'); sendAnswer(ask.id, false); } });
     }
   }
   function sendAnswer(askId, value) {
@@ -5557,8 +6100,10 @@ const Net = (() => {
     st.answered = st.answered || {};
     st.answered[askId] = true;
     const ks = Object.keys(st.answered); if (ks.length > 80) delete st.answered[ks[0]];
+    stopActionTimer(); stopTravelTimer();
     closeModal();
-    dom.cells.classList.remove('travelPick'); dom.travelBanner.classList.add('hidden');
+    clearTravelHighlights();
+    viewReset(true);
     const meB = S && S.players && S.mySeat >= 0 ? S.players[S.mySeat] : null;
     if (meB) meB._waiting = true;
     dom.rollBtn.disabled = true; dom.rollBtn.textContent = '⏳ 전송 중…';
@@ -5569,6 +6114,13 @@ const Net = (() => {
       return true;
     }).then(r => { if (r && r.row) { st.seq = r.row.seq; st.room = r.row; } setAction(); })
       .catch(() => { setAction(); });
+  }
+  /* v2.7: 게스트 파발마 [목록에서 고르기] — 모달을 여는 동안 타이머도 모달 상단으로 옮겨 남은 시간 유지 */
+  function guestOpenTravelList(ask) {
+    const p = cur(); if (!p) return;
+    const rem = timerRemaining();
+    openTravelPicker(p, pos => sendAnswer(ask.id, pos), () => { const r2 = timerRemaining(); closeModal(); armTravelTimer('act', r2); });
+    armTravelTimer('modal', rem);
   }
   function guestPressRoll() {
     if (!S || !S.isGuest || S.over) return;
@@ -5607,14 +6159,18 @@ const Net = (() => {
     if (S.over) { roll.disabled = true; roll.textContent = '🏁 게임 종료'; jb.classList.add('hidden'); sub = '결과를 확인해 주세요'; }
     else if (S.mySeat >= 0 && S.players[S.mySeat] && S.players[S.mySeat].bankrupt) {
       roll.disabled = true; roll.textContent = '👀 관전 중…'; jb.classList.add('hidden'); sub = '파산 — 관전 중 👀 끝까지 함께 봐요!';
+    } else if (ask && ask.seat === S.mySeat && ask.kind === 'turn' && ask.payload.jail > 0 && ask.payload.ticket) {
+      /* v2.7: 탈출권 선택 모달이 뜨는 동안 — 모달 안에서 3가지 중 선택 */
+      roll.disabled = true; roll.textContent = '🗂 탈출 방법 선택 중…'; jb.classList.add('hidden');
+      sub = `${T.corners.jail} — 🎫 탈출권 / ⛓ 보석금 / 🎲 더블 도전 중 선택!`;
     } else if (ask && ask.seat === S.mySeat && ask.kind === 'turn') {
       const waiting = S.players[S.mySeat] && S.players[S.mySeat]._waiting && !(ask.id === (st._lastAskId || ask.id));
       roll.disabled = false;
-      roll.textContent = ask.payload.jail > 0 ? (ask.payload.ticket ? '🎫 탈출권으로 나가기!' : '🎲 유배 탈출 시도!') : '🎲 주사위 굴리기';
+      roll.textContent = ask.payload.jail > 0 ? '🎲 더블 도전 (유배 탈출 시도)' : '🎲 주사위 굴리기';
       if (ask.payload.canFine) { jb.classList.remove('hidden'); jb.textContent = `⛓ 보석금 ${T.fmt(ask.payload.fine)} 내고 나가기`; } else jb.classList.add('hidden');
       sub = ask.payload.jail > 0 ? `${T.corners.jail} (⛓ ${ask.payload.jail}턴 남음) — 더블이면 즉시 탈출!` : '내 차례! 주사위를 굴려 보세요';
     } else if (ask && ask.seat === S.mySeat && ask.kind === 'travel') {
-      roll.disabled = true; roll.textContent = '🐎 보드에서 이동할 칸을 클릭!'; jb.classList.add('hidden'); sub = '이동할 칸을 보드에서 직접 클릭하세요';
+      roll.disabled = true; roll.textContent = '🐎 이동할 칸을 탭하세요!'; jb.classList.add('hidden'); sub = '이동할 칸을 탭하거나 [📋 목록에서 고르기] · 드래그로 보드 이동';
     } else if (ask && ask.seat === S.mySeat) {
       roll.disabled = true; roll.textContent = '🗂 선택 대기 중…'; jb.classList.add('hidden'); sub = '화면의 선택 창에서 골라 주세요';
     } else if (S.busy) {
@@ -5623,6 +6179,21 @@ const Net = (() => {
       roll.disabled = true; roll.textContent = '👀 관전 중…'; jb.classList.add('hidden'); sub = p ? `${p.name}님 조작 중… (실시간 관전)` : '';
     }
     dom.turnSub.textContent = sub;
+    syncGuestRollTimer(ask);
+  }
+  /* v2.7: 게스트 주사위 대기 15초 타이머 — 초과 시 자동 굴림(호스트 doRoll) */
+  function syncGuestRollTimer(ask) {
+    const mine = ask && S && S.mySeat >= 0 && ask.seat === S.mySeat;
+    const ticketChoice = mine && ask.kind === 'turn' && ask.payload && ask.payload.jail > 0 && ask.payload.ticket;
+    if (mine && ask.kind === 'turn' && !ticketChoice) {
+      startActionTimer({ key: 'groll:' + ask.id, secs: ACTION_SECS, hint: `${ACTION_SECS}초 후 자동 주사위`, mount: 'act', onTimeout: () => {
+        if (!S || S.over) return;
+        const my = st.myAsk;
+        if (!my || my.id !== ask.id) return;
+        toast('⏱ 시간 초과 — 자동으로 주사위를 굴려요!', 'info');
+        sendAnswer(ask.id, 'roll');
+      } });
+    } else if (ATIMER && ATIMER.key.indexOf('groll:') === 0) stopActionTimer(t => t.key.indexOf('groll:') === 0);
   }
 
   return {
@@ -5660,11 +6231,17 @@ window.__marble = {
   project, camCell, camReset, fitBoard, bldVal, upgradeCost, investedOf, buyoutPrice, sellValue, freeUpgradeTargets,
   diceTopFace, diceTransform, buildSceneAt, flyDeed, bankrupt, offerFreeUpgrade, doTakeover, sellProperty, askUpgradeModal, askBuyModal, askBuildModal,
   offerBuy, offerBuild, offerTakeover, doBuy, doBuildCore, goJail, collectFund, drawCard, resolveLanding, startTurn, endTurn, advanceTurn, checkMonopoly, payJailFine, freedomCutscene, applyCard, payToll, chargeOrBankrupt, showCardModal, endGame, hudPosClass,
-  syncSprites, renderCell, updateHUD, layoutAll, setAction, toast, log, JUMP: { get JAIL_TURNS() { return JAIL_TURNS; }, get START_MONEY() { return START_MONEY; }, get SALARY() { return SALARY; }, get JAIL_FINE() { return JAIL_FINE; } },
+  syncSprites, renderCell, updateHUD, layoutAll, setAction, toast, log, JUMP: { get JAIL_TURNS() { return JAIL_TURNS; }, get START_MONEY() { return START_MONEY; }, get SALARY() { return SALARY; }, get JAIL_FINE() { return JAIL_FINE; }, get START_EXACT() { return START_EXACT; } },
   /* v2.6 테스트/검증 훅 */
   monopolyThreats, refreshMonoWarn, showBanner, voucherPayload, askVoucherModal, askVoucherChoice, mapaeShow, showEnding, bankBurst, smokePuffAt, stopEndFx, monopolyLineFx, buildEndingData,
   GROUP_POS, TOUR_POS, TOUR_IMG, tourImgKey, toggleFullscreen, isFs,
-  get monoEls() { return Object.keys(MONO_ELS).map(k => ({ k, seat: MONO_ELS[k].seat, g: MONO_ELS[k].g, pos: MONO_ELS[k].pos, text: MONO_ELS[k].el.textContent })); },
+  /* v2.7 테스트/검증 훅 */
+  SIDE_POS, lineName, monoSetPos, completesMonopoly, askJailTicketModal, enterTravelMode, travelTo, travelOptsFor, travelScore, openTravelPicker,
+  VIEW, startActionTimer, stopActionTimer, get ATIMER() { return ATIMER ? { key: ATIMER.key, mount: ATIMER.mount, end: ATIMER.end } : null; },
+  setActionSecs(v) { ACTION_SECS = Math.max(1, +v || 15); }, get actionSecs() { return ACTION_SECS; },
+  viewSet, viewReset, get view() { return { zoom: VIEW.zoom, px: VIEW.px, py: VIEW.py }; },
+  get lastTimerTimeout() { return window.__marble._lastTimerTimeout || null; },
+  get monoEls() { return Object.keys(MONO_ELS).map(k => { const it = MONO_ELS[k], r = it.el.getBoundingClientRect(), q = it.ring ? it.ring.getBoundingClientRect() : null; return { k, pos: it.pos, seat: it.seat, seats: it.seats, g: it.g, kind: it.kind, labels: it.labels, cls: it.el.className, ringCls: it.ring ? it.ring.className : '', tc: it.el.style.getPropertyValue('--tc'), tc2: it.el.style.getPropertyValue('--tc2'), ringTc: it.ring ? it.ring.style.getPropertyValue('--tc') : '', title: it.el.title, w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top), bot: Math.round(r.bottom), cx: Math.round(r.left + r.width / 2), ringW: q ? Math.round(q.width) : 0, ringH: q ? Math.round(q.height) : 0 }; }); },
   get ending() { return window.__marble.lastEnding || null; },
   get BOARD_PX() { return BOARD_PX; },
   get cellCenter() { return cellCenter; }

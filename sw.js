@@ -1,5 +1,5 @@
-/* 한판 마블 v2.6 — 최소 서비스 워커 (홈 화면 추가 시 완전 풀스크린 WebAPK 설치 + 오프라인 실행) */
-const CACHE = 'hanpan-marble-v26';
+/* 한판 마블 v2.7 — 최소 서비스 워커 (홈 화면 추가 시 완전 풀스크린 WebAPK 설치 + 오프라인 실행) */
+const CACHE = 'hanpan-marble-v27';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
