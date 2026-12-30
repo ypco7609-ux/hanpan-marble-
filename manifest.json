@@ -1,0 +1,32 @@
+{
+  "name": "한판 마블",
+  "short_name": "한판 마블",
+  "description": "주사위로 땅을 넓히고 건물을 세워 독점하는 오리지널 클래식 마블 보드게임 (조선시대판 · 세계 도시판)",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#150d06",
+  "theme_color": "#221a12",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
