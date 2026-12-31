@@ -1,5 +1,5 @@
-/* 한판 마블 v2.8.1 — network-first 서비스 워커 (항상 최신 네트워크 우선, 오프라인일 때만 캐시) */
-const CACHE = 'hanpan-marble-v281';
+/* 한판 마블 v2.8.2 — network-first 서비스 워커 (항상 최신 네트워크 우선, 오프라인일 때만 캐시) */
+const CACHE = 'hanpan-marble-v282';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
