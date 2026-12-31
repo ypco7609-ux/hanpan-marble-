@@ -1,5 +1,5 @@
-/* 얼쑤! 땅따먹기 v2.8.3 — network-first 서비스 워커 (항상 최신 네트워크 우선, 오프라인일 때만 캐시) */
-const CACHE = 'hanpan-marble-v283';
+/* 얼쑤! 땅따먹기 v2.8.4 — network-first 서비스 워커 (항상 최신 네트워크 우선, 오프라인일 때만 캐시) */
+const CACHE = 'hanpan-marble-v284';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
