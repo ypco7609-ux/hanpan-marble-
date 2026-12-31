@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="한판 마블">
-<title>한판 마블 v2.8 — ◇ 마름모 16:9 가로 전용 클래식 대전</title>
+<title>한판 마블 v2.8.1 — ◇ 마름모 16:9 가로 전용 클래식 대전</title>
 <style>
 /* 한판 마블 v2.5 — 16:9 가로 전용 풀블리드 · ◇ 마름모 2.5D · 프리미엄 한옥 스킨 · 실시간 초대 */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1125,7 +1125,7 @@ html[data-theme="world"] #actTimer{background:rgba(235,247,255,.94)}
         <div class="inTitleRow">
           <div class="inCrest">🎲</div>
           <h1 class="inTitle">한판 마블</h1>
-          <span class="inV2">v2.8 ◇ 16:9</span>
+          <span class="inV2">v2.8.1 ◇ 16:9</span>
         </div>
         <p class="inSub">주사위로 땅을 넓히고 건물을 세워 <b>독점</b>하는 클래식 대전 · <b>한 변 라인 독점</b> · <b>관광지 4곳 독점</b> + 선택형 <b>마패</b>!</p>
       </div>
@@ -1208,7 +1208,7 @@ html[data-theme="world"] #actTimer{background:rgba(235,247,255,.94)}
 
       <button id="startBtn">한 판 시작! 🎲</button>
       <div class="inRules">
-        <span>초기 자금 500</span><span>월급 20</span><span>1바퀴 터 → 2바퀴 초가 → 3바퀴 기와 → 4바퀴 누각</span><span>적 땅 인수 불가 · 정통 클래식!</span><span>턴 제한 없음 · 최후의 1인!</span>
+        <span>초기 자금 200</span><span>월급 20</span><span>1바퀴 터 → 2바퀴 초가 → 3바퀴 기와 → 4바퀴 누각</span><span>적 땅 인수 불가 · 정통 클래식!</span><span>턴 제한 없음 · 최후의 1인!</span>
       </div>
       <p class="inNote">한 변 땅 전체(라인 독점)·관광지 4곳 독점 즉시 승리(1곳 남으면 ⚠ 독점 위기!) · 파발마 도착 다음 턴 보드에서 원하는 칸 직접 탭 이동 · 출발지 정확히 도착 시 월급 2배 + 무료 증축 · 현금 부족 시 보드에서 내 땅·건물 직접 철거·매각 · 60초 무입력 시 자동 진행 · 우대권(마패)·탈출권은 직접 선택!</p>
     </div>
@@ -1294,7 +1294,7 @@ html[data-theme="world"] #actTimer{background:rgba(235,247,255,.94)}
   <div id="rotateGuide" role="alert">
     <div class="rgPhone">📱<span>🔄</span></div>
     <b>폰을 가로로 돌려 주세요!</b>
-    <span>한판 마블 v2.8은 16:9 가로 전용이에요</span>
+    <span>한판 마블 v2.8.1은 16:9 가로 전용이에요</span>
   </div>
 </div>
 <script>
@@ -1830,7 +1830,7 @@ const ASSET = {
 };
 
 /* ---------------- 밸런스 ---------------- */
-const START_MONEY = 500;
+const START_MONEY = 200;   /* v2.8.1: 시작금 500 → 200 (사용자 지시) */
 const SALARY = 20;
 const START_EXACT = 40;
 const JAIL_FINE = 15;
@@ -4202,7 +4202,8 @@ async function mapaeShow(payer, pos, owner, toll) {
    ① 해당 칸 줌인 + 배너 대기(~0.8s) → ② 건물 붕괴·흔들림·흙먼지(~0.9s, SFX)
    → ③ 땅문서 반납 + 매각 대금 코인 비행(~0.7s) → ④ 줌아웃 복귀
    ========================================================================= */
-function demolishRefund(pos, lv) { if (!S || lv <= 0) return 0; return Math.round((bldVal(pos, lv) - bldVal(pos, lv - 1)) * 0.7); }
+/* v2.8.1: 건물은 1단계 다운그레이드가 아니라 통째 철거(땅만 남음) — 서 있는 건물 전체 값의 70% 환급 */
+function demolishRefund(pos, lv) { if (!S || lv <= 0) return 0; return Math.round(bldVal(pos, lv) * 0.7); }
 function landSellRefund(pos) { return Math.round(LAYOUT[pos].price * 0.7); }
 function forcedSaleRefund(pos, lv) { return Math.round(investedOf(pos, lv) * 0.5); }   /* 반액대매출 = 반값 */
 
@@ -4275,15 +4276,15 @@ async function demolishCinematic(p, pos, opts = {}) {
   let refund = 0;
   if (mode === 'level') {
     refund = opts.refund != null ? opts.refund : demolishRefund(pos, lv);
-    S.levels[pos] = Math.max(0, lv - 1);
+    S.levels[pos] = 0;   /* v2.8.1: 1단계 다운그레이드가 아니라 통째 철거 — 소유권은 유지(땅만 남음) */
     renderCell(pos); syncSprites();
     if (refund > 0) {
       flyCoins(bankAnchor(), chipEl(p), refund, 'in', T.coinGlyph);
       addMoney(p, refund);
       floatOnEl(chipEl(p), '+' + T.fmt(refund), 'gold');
     }
-    toast(`🔨 ${nm} 건물 1단계 철거 → ${T.fmt(refund)} 회수 (${T.tiers[Math.max(0, lv - 1)]})`, 'warn');
-    log(`${p.name} ${nm} ${T.tiers[lv]} → ${T.tiers[Math.max(0, lv - 1)]} 철거 (+${T.fmt(refund)})`);
+    toast(`🔨 ${nm} ${T.tiers[lv]} 철거 → ${T.fmt(refund)} 회수 (땅만 남음)`, 'warn');
+    log(`${p.name} ${nm} ${T.tiers[lv]} 철거 → ${T.tiers[0]} (+${T.fmt(refund)})`);
     await wait(700 * scale);
   } else {
     refund = opts.refund != null ? opts.refund : (mode === 'property' ? Math.round(investedOf(pos, lv) * 0.5) : landSellRefund(pos));
@@ -4346,7 +4347,7 @@ function sellBannerHTML(p, need) {
   const lack = Math.max(0, need - p.money);
   return `<div class="tbRow"><b>💸 현금이 부족해요!</b><span class="sbStat">부족액 <b id="sbNeed">${T.fmt(lack)}</b> · 현재 확보액 <b id="sbHave">${T.fmt(p.money)}</b> / ${T.fmt(need)}</span></div>
     <div class="tbRow sbBtns"><button class="tbBtn sbPay" id="sellPay" type="button" ${p.money >= need ? '' : 'disabled'}>지불 완료</button><button class="tbBtn sbBank" id="sellBankrupt" type="button">파산 선언</button></div>
-    <small>보드를 확대했어요 — 보드 위 <b>내 땅·건물을 직접 탭</b>! 건물은 1단계씩 철거 → 빈 땅은 매각 · 한 손가락 드래그로 이동</small>`;
+    <small>보드를 확대했어요 — 보드 위 <b>내 땅·건물을 직접 탭</b>! 건물은 통째 철거(땅만 남음) → 땅 매각 · 한 손가락 드래그로 이동</small>`;
 }
 function updateSellBanner() {
   if (!SELL || !dom.sellBanner) return;
@@ -5860,7 +5861,7 @@ function guestSellBannerHTML(pl) {
   const lack = Math.max(0, (pl.need || 0) - (pl.money || 0));
   return `<div class="tbRow"><b>💸 현금이 부족해요!</b><span class="sbStat">부족액 <b id="gsbNeed">${T.fmt(lack)}</b> · 현재 확보액 <b id="gsbHave">${T.fmt(pl.money || 0)}</b> / ${T.fmt(pl.need || 0)}</span></div>
     <div class="tbRow sbBtns"><button class="tbBtn sbPay" id="gsellPay" type="button" disabled>지불 완료</button><button class="tbBtn sbBank" id="gsellBankrupt" type="button">파산 선언</button></div>
-    <small>보드를 확대했어요 — 보드 위 <b>내 땅·건물을 직접 탭</b>! 건물은 1단계씩 철거 → 빈 땅은 매각 · 한 손가락 드래그로 이동</small>`;
+    <small>보드를 확대했어요 — 보드 위 <b>내 땅·건물을 직접 탭</b>! 건물은 통째 철거(땅만 남음) → 땅 매각 · 한 손가락 드래그로 이동</small>`;
 }
 
 /* =========================================================================
