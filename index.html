@@ -1112,6 +1112,20 @@ html[data-theme="world"] #actTimer{background:rgba(235,247,255,.94)}
 #sprites.sellPick .spr.sellSpr, #sprites.sellPick .spr.sellSpr *{pointer-events:auto !important; cursor:pointer}
 #cells .cell.sellTarget{cursor:pointer; animation:sellPulse 1s ease-in-out infinite}
 #cells .cell.sellTarget:hover{filter:brightness(1.18) saturate(1.12)}
+/* ===== v2.8.5(1안): 철거·매각 스포트라이트 — 1× 전체 보드 · 주사위 숨김 · 비소유 딤 · 내 땅만 반짝 + '+XX냥' 꼬리표 ===== */
+#stage.sellSpot #diceZone{visibility:hidden !important; opacity:0 !important; pointer-events:none !important}
+#cells.sellDim .cell{transition:filter .16s ease, opacity .16s ease}
+#cells.sellDim .cell:not(.sellTarget){filter:brightness(.40) saturate(.42); opacity:.68}
+#cells.sellDim .cell.sellTarget{cursor:pointer; filter:none; z-index:7; animation:sellSpotPulse 1s ease-in-out infinite}
+@keyframes sellSpotPulse{0%,100%{box-shadow:inset 0 0 0 .22em rgba(255,244,190,.95), 0 0 0 .16em var(--oc,#ffd34d), 0 0 .5em .1em rgba(255,214,90,.6)} 50%{box-shadow:inset 0 0 0 .34em #fff9d6, 0 0 0 .24em var(--oc,#ffd34d), 0 0 1.35em .34em rgba(255,214,90,.98)}}
+#sprites.sellPick .spr:not(.sellSpr){filter:brightness(.45) saturate(.5); opacity:.72}
+#sprites.sellPick .spr.sellSpr{filter:brightness(1.08) drop-shadow(0 0 .32em rgba(255,225,120,.95))}
+#sellTags{position:absolute; inset:0; z-index:30; pointer-events:none; overflow:hidden}
+#sellTags .sellTag{position:absolute; transform:translate(-50%,-50%); padding:1px 6px 2px; border-radius:99px; font-family:var(--font-ui); font-size:clamp(9px,2.4vh,13px); line-height:1.2; color:#3a1d02;
+  background:linear-gradient(180deg,#fff6b8,#ffc94d); border:1.5px solid #fffbe8; box-shadow:0 2px 6px rgba(0,0,0,.55), 0 0 9px rgba(255,210,90,.8); white-space:nowrap; animation:sellTagPop .26s cubic-bezier(.2,1.6,.4,1) both}
+#sellTags .sellTag.land{background:linear-gradient(180deg,#ecffd9,#a8e37e); border-color:#f6ffe9}
+@keyframes sellTagPop{0%{transform:translate(-50%,-50%) scale(.4); opacity:0} 100%{transform:translate(-50%,-50%) scale(1); opacity:1}}
+html[data-theme="world"] #sellTags .sellTag{color:#0c2239}
 @keyframes sellPulse{0%,100%{box-shadow:inset 0 0 0 .26em rgba(255,120,90,.8), 0 0 .35em .05em rgba(255,120,90,.35)} 50%{box-shadow:inset 0 0 0 .42em #ff5a3c, 0 0 1.3em .28em rgba(255,110,70,.9)}}
 #sellBanner{position:absolute; left:50%; top:4px; transform:translateX(-50%); z-index:26; width:max-content; max-width:min(94%,600px); pointer-events:none;
   display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px 12px 5px; border-radius:13px; text-align:center;
@@ -1125,6 +1139,12 @@ html[data-theme="world"] #actTimer{background:rgba(235,247,255,.94)}
 #sellBanner .tbPay{background:linear-gradient(180deg,#ffe07a,#f0a41e); border-color:#8a5a10; color:#3a1d02; font-weight:700}
 #sellBanner .tbPay:disabled{filter:grayscale(.8); opacity:.5; cursor:default}
 #sellBanner .tbBank{background:#fff1ea; border-color:#c0392b; color:#a3220f}
+/* v2.8.5(1안): 한 줄 컴팩트 철거·매각 배너 — 1× 보드 위쪽 칸을 가리지 않도록 높이 최소화(≈26px) */
+#sellBanner.compact{top:2px; padding:2px 9px 3px; border-radius:11px; gap:0; font-size:12px; max-width:min(97%,660px)}
+#sellBanner.compact .tbLine{flex-wrap:nowrap; gap:7px; align-items:center; white-space:nowrap}
+#sellBanner.compact .sbStat{font-size:11.5px; line-height:1.25}
+#sellBanner.compact .sbStat b{font-size:12.5px}
+#sellBanner.compact .tbBtn{padding:1px 8px 2px; font-size:11px; line-height:1.3}
 
 /* ================= v2.8 철거 붕괴·흙먼지 연출 (0.9s) ================= */
 .demoFx{position:fixed; z-index:78; pointer-events:none; width:clamp(96px, 30vh, 150px); height:clamp(96px, 30vh, 150px); transform:translate(-50%,-50%); display:flex; align-items:flex-end; justify-content:center; will-change:transform}
@@ -3070,6 +3090,7 @@ function layoutAll() {
   }
   syncSprites();
   layoutMonoWarn();
+  if (S && S.sellMode) layoutSellTags((SELL && SELL.p) || (S.isGuest && S.players[S.mySeat]) || cur());   /* v2.8.5: 철거·매각 꼬리표 재배치 */
 }
 
 function renderCell(i) {
@@ -4350,7 +4371,7 @@ function setAction() {
   else if (S.phase === 'pick') sub = '카드를 터치해 출발 순서를 정하세요';
   else if (S.sellMode) {
     const lack = SELL ? Math.max(0, SELL.need - SELL.p.money) : 0;
-    sub = `💸 부족액 ${T.fmt(lack)} — 보드 위 내 땅·건물을 직접 탭`;
+    sub = `💸 부족액 ${T.fmt(lack)} — 밝게 빛나는 내 땅·건물을 바로 탭`;
   } else if (S.travelMode) {
     const tp = cur();
     if (tp && !tp.isAI && !tp.remote) sub = (typeof TRAVEL_SEL === 'number' && TRAVEL_SEL >= 0) ? `선택: ${cellLabel(TRAVEL_SEL)} — 같은 칸을 한 번 더 탭하거나 [이동!]으로 출발!` : '이동할 칸을 보드를 직접 탭하세요';
@@ -5179,11 +5200,10 @@ function raisePayload(p, amount) {
   return { seat: p.i, name: p.name, need: amount, money: p.money, steps, g: 8 };
 }
 function sellBannerHTML(p, need) {
+  /* v2.8.5(1안): 한 줄 컴팩트 배너 — 1× 보드 위쪽 칸(17~23번)을 가리지 않게 높이를 최소화 */
   const T = THEMES[S.theme];
   const lack = Math.max(0, need - p.money);
-  return `<div class="tbRow"><b>💸 현금이 부족해요!</b><span class="sbStat">부족액 <b id="sbNeed">${T.fmt(lack)}</b> · 현재 확보액 <b id="sbHave">${T.fmt(p.money)}</b> / ${T.fmt(need)}</span></div>
-    <div class="tbRow sbBtns"><button class="tbBtn sbPay" id="sellPay" type="button" ${p.money >= need ? '' : 'disabled'}>지불 완료</button><button class="tbBtn sbBank" id="sellBankrupt" type="button">파산 선언</button></div>
-    <small>보드를 확대했어요 — 보드 위 <b>내 땅·건물을 직접 탭</b>! 건물은 통째 철거(땅만 남음) → 땅 매각 · 한 손가락 드래그로 이동</small>`;
+  return `<div class="tbRow sbLine"><span class="sbStat">💸 부족액 <b id="sbNeed">${T.fmt(lack)}</b> · 현재 확보액 <b id="sbHave">${T.fmt(p.money)}</b> / ${T.fmt(need)} — <b>밝은 내 땅을 바로 탭!</b></span><button class="tbBtn sbPay" id="sellPay" type="button" ${p.money >= need ? '' : 'disabled'}>지불 완료</button><button class="tbBtn sbBank" id="sellBankrupt" type="button">파산 선언</button></div>`;
 }
 function updateSellBanner() {
   if (!SELL || !dom.sellBanner) return;
@@ -5208,17 +5228,71 @@ function highlightSellBoard(p) {
   });
 }
 function clearSellHighlights() {
-  dom.cells.classList.remove('travelPick');
+  dom.cells.classList.remove('travelPick', 'sellDim');
+  if (dom.stage) dom.stage.classList.remove('sellSpot');
   if (dom.sprites) dom.sprites.classList.remove('travelPick', 'sellPick');
   $$('.cell.sellTarget', dom.cells).forEach(c => c.classList.remove('sellTarget'));
   $$('.cell.sel-cur', dom.cells).forEach(c => c.classList.remove('sel-cur'));
   $$('#sprites .spr.sellSpr', dom.sprites).forEach(el => el.classList.remove('sellSpr'));
+  const tg = document.getElementById('sellTags'); if (tg) tg.innerHTML = '';
   if (dom.sellBanner) dom.sellBanner.classList.add('hidden');
 }
-function viewZoomForSell() {
+/* v2.8.5(1안): 철거·매각 스포트라이트 — 팔 수 있는 내 땅·건물마다 '+XX냥' 회수금액 꼬리표(겹침 최소화) */
+function layoutSellTags(p) {
+  let L = document.getElementById('sellTags');
+  if (!L) { L = document.createElement('div'); L.id = 'sellTags'; L.setAttribute('aria-hidden', 'true'); dom.stage.appendChild(L); }
+  L.innerHTML = '';
+  if (!p || !S || !dom.stage) return;
+  const T = THEMES[S.theme], sr = dom.stage.getBoundingClientRect();
+  const placed = [];
+  const hit = (a, b) => !(a.right <= b.left + 1 || a.left >= b.right - 1 || a.bottom <= b.top + 1 || a.top >= b.bottom - 1);
+  /* 꼬리표가 상단 배너(버튼·문구)·HUD 카드·플로팅 도구 위에 겹쳐 보이지 않게 피한다 */
+  const forbid = [];
+  if (dom.sellBanner && !dom.sellBanner.classList.contains('hidden')) { const q = dom.sellBanner.getBoundingClientRect(); if (q.width > 4) forbid.push({ left: q.left - 4, right: q.right + 4, top: q.top - 2, bottom: q.bottom + 2 }); }
+  $$('#hudCards .hudCard').forEach(el => { const q = el.getBoundingClientRect(); if (q.width > 4) { const f = { left: q.left - 2, right: q.right + 2, top: q.top - 2, bottom: q.bottom + 2 }; forbid.push(f); placed.push(f); } });
+  sellableSteps(p).forEach(st => {
+    const c = document.querySelector('#cells .cell[data-i="' + st.pos + '"]');
+    if (!c) return;
+    const r = c.getBoundingClientRect();
+    if (r.width < 4) return;
+    const el = document.createElement('span');
+    el.className = 'sellTag ' + st.kind;
+    el.dataset.pos = String(st.pos);
+    el.dataset.refund = String(st.refund);
+    el.textContent = '+' + T.fmt(st.refund);
+    el.style.left = (r.left + r.width / 2 - sr.left).toFixed(1) + 'px';
+    el.style.top = (r.top + r.height * 0.5 - sr.top).toFixed(1) + 'px';
+    L.appendChild(el);
+    const w = el.offsetWidth || 44, h = el.offsetHeight || 16;
+    const cx = r.left + r.width / 2, cy = r.top + r.height * 0.5;
+    const cands = [[0, 0], [0, -h - 3], [0, h + 3], [-w * 0.45, -h - 3], [w * 0.45, h + 3], [0, -(h + 3) * 2], [0, (h + 3) * 2], [0, -(h + 3) * 3], [0, (h + 3) * 3], [0, -(h + 3) * 4]];
+    let box = null;
+    for (const [ox, oy] of cands) {
+      const b = { left: cx + ox - w / 2, right: cx + ox + w / 2, top: cy + oy - h / 2, bottom: cy + oy + h / 2 };
+      if (b.top < 2 || b.bottom > sr.height - 2) continue;
+      if (!placed.some(q => hit(q, b)) && !forbid.some(q => hit(q, b))) { box = b; break; }
+    }
+    if (!box) {
+      /* 자리가 없으면 배너/HUD 아래쪽으로 비켜 놓는다 */
+      const br = forbid.length ? forbid[0] : null;
+      const top = br ? br.bottom + h / 2 + 1 : cy;
+      box = { left: cx - w / 2, right: cx + w / 2, top: top - h / 2, bottom: top + h / 2 };
+    }
+    el.style.left = ((box.left + box.right) / 2 - sr.left).toFixed(1) + 'px';
+    el.style.top = ((box.top + box.bottom) / 2 - sr.top).toFixed(1) + 'px';
+    placed.push(box);
+  });
+}
+function viewZoomForSell(pArg) {
+  /* v2.8.5(1안): 확대·드래그 대신 '1× 전체 조망 + 주사위 숨김 + 비소유 딤 + 내 땅만 반짝(+회수금 꼬리표)'
+     — 카메라·userCam 을 모두 중립 1× 로 되돌리고, 딤/스포트라이트/꼬리표만 올린다 */
   VIEW.drag = null; VIEW.pointers.clear(); VIEW.pinch = null; VIEW.suppressClick = false;
-  camReset(0);   /* v2.8.5: 통행료 지불 직전 camCell(2.0×) 줌이 남아 있으면 userCam 1.58× 와 겹쳐 3.16× — 보드가 캐릭터 근처만 보이고 드래그도 안 되던 버그 수정 */
-  viewSet(1.58, 0, 0, true);
+  camReset(0);
+  viewReset(false);
+  dom.stage.classList.add('sellSpot');
+  dom.cells.classList.add('sellDim');
+  const p = pArg || (SELL && SELL.p) || (S && S.isGuest && S.players[S.mySeat]) || (S ? cur() : null);
+  layoutSellTags(p);
 }
 function openSellMode(p, amount) {
   return new Promise(resolve => {
@@ -5228,8 +5302,9 @@ function openSellMode(p, amount) {
     clearTravelHighlights(); clearSellHighlights();
     highlightSellBoard(p);
     dom.sellBanner.innerHTML = sellBannerHTML(p, amount);
+    dom.sellBanner.classList.add('compact');
     dom.sellBanner.classList.remove('hidden');
-    viewZoomForSell();
+    viewZoomForSell(p);
     updateHUD(); setAction();
     const pb = document.getElementById('sellPay'), bb = document.getElementById('sellBankrupt');
     if (pb) pb.onclick = () => { if (pb.disabled) return; sfx('tap'); if (SELL && SELL.p.money >= SELL.need) finishSellMode(true); };
@@ -5264,7 +5339,7 @@ async function hostSellTap(i) {
   if (!S || !S.sellMode || !SELL || SELL.done) return;
   const p = SELL.p;
   if (i == null || i < 0 || S.owners[i] !== p.i || LAYOUT[i].t !== 'prop') {
-    toast('내 땅이 아니에요 — 확대된 보드에서 내 땅·건물을 탭하세요', 'info'); sfx('lock');
+    toast('내 땅이 아니에요 — 밝게 빛나는 내 땅·건물을 탭하세요', 'info'); sfx('lock');
     return;
   }
   if (SELL.busy) return;
@@ -5288,7 +5363,7 @@ async function hostSellTap(i) {
   } else {
     highlightSellBoard(p);
     dom.sellBanner.classList.remove('hidden');
-    viewZoomForSell();
+    viewZoomForSell(p);
     updateHUD(); setAction();
     armSellTimer('act');
   }
@@ -6695,7 +6770,7 @@ function renderIntro() {
   if (rules.length >= 2) { const T = THEMES[U.theme]; rules[0].textContent = '초기 자금 ' + T.fmt(START_MONEY); rules[1].textContent = '월급 ' + T.fmt(SALARY); }
   if (note) {
     const T = THEMES[U.theme];
-    note.textContent = `한 변 땅 전체(라인 독점)·관광지 4곳 독점 즉시 승리(1곳 남으면 ⚠ 독점 위기!) · 턴 제한 없음(최후의 1인까지!) · 적 땅 인수 불가(통행료만) · ${T.corners.station} 도착 다음 턴 보드에서 원하는 칸 직접 탭 이동 · ${T.corners.start} 정확히 도착 시 월급 2배(${T.fmt(START_EXACT)}) + 무료 증축 · 현금 부족 시 확대 보드에서 내 땅·건물 직접 철거·매각 · 60초 무입력 시 자동 진행 · 우대권(마패)·탈출권은 직접 선택!`;
+    note.textContent = `한 변 땅 전체(라인 독점)·관광지 4곳 독점 즉시 승리(1곳 남으면 ⚠ 독점 위기!) · 턴 제한 없음(최후의 1인까지!) · 적 땅 인수 불가(통행료만) · ${T.corners.station} 도착 다음 턴 보드에서 원하는 칸 직접 탭 이동 · ${T.corners.start} 정확히 도착 시 월급 2배(${T.fmt(START_EXACT)}) + 무료 증축 · 현금 부족 시 밝게 빛나는 내 땅·건물을 바로 탭해 철거·매각 · 60초 무입력 시 자동 진행 · 우대권(마패)·탈출권은 직접 선택!`;
   }
   if (U.mode === 'online') { renderOnlinePanel(); return; }
   const cs = $('#countSeg');
@@ -7002,11 +7077,10 @@ function wireGame() {
 }
 
 function guestSellBannerHTML(pl) {
+  /* v2.8.5(1안): 한 줄 컴팩트 배너 */
   const T = THEMES[S.theme];
   const lack = Math.max(0, (pl.need || 0) - (pl.money || 0));
-  return `<div class="tbRow"><b>💸 현금이 부족해요!</b><span class="sbStat">부족액 <b id="gsbNeed">${T.fmt(lack)}</b> · 현재 확보액 <b id="gsbHave">${T.fmt(pl.money || 0)}</b> / ${T.fmt(pl.need || 0)}</span></div>
-    <div class="tbRow sbBtns"><button class="tbBtn sbPay" id="gsellPay" type="button" disabled>지불 완료</button><button class="tbBtn sbBank" id="gsellBankrupt" type="button">파산 선언</button></div>
-    <small>보드를 확대했어요 — 보드 위 <b>내 땅·건물을 직접 탭</b>! 건물은 통째 철거(땅만 남음) → 땅 매각 · 한 손가락 드래그로 이동</small>`;
+  return `<div class="tbRow sbLine"><span class="sbStat">💸 부족액 <b id="gsbNeed">${T.fmt(lack)}</b> · 현재 확보액 <b id="gsbHave">${T.fmt(pl.money || 0)}</b> / ${T.fmt(pl.need || 0)} — <b>밝은 내 땅을 바로 탭!</b></span><button class="tbBtn sbPay" id="gsellPay" type="button" disabled>지불 완료</button><button class="tbBtn sbBank" id="gsellBankrupt" type="button">파산 선언</button></div>`;
 }
 
 /* =========================================================================
@@ -7681,7 +7755,7 @@ const Net = (() => {
       return true;
     }
     if (a && a.kind === 'raise') {
-      if (i == null || i < 0 || S.owners[i] !== S.mySeat || LAYOUT[i].t !== 'prop') { toast('내 땅이 아니에요 — 확대된 보드에서 내 땅·건물을 탭하세요', 'info'); sfx('lock'); return true; }
+      if (i == null || i < 0 || S.owners[i] !== S.mySeat || LAYOUT[i].t !== 'prop') { toast('내 땅이 아니에요 — 밝게 빛나는 내 땅·건물을 탭하세요', 'info'); sfx('lock'); return true; }
       sfx('tap'); sendAnswer(a.id, { pos: i }); return true;
     }
     return false;
@@ -7712,9 +7786,10 @@ const Net = (() => {
       el.classList.toggle('sellSpr', pos >= 0 && S.owners[pos] === S.mySeat);
     });
     dom.sellBanner.innerHTML = guestSellBannerHTML(pl);
+    dom.sellBanner.classList.add('compact');
     dom.sellBanner.classList.remove('hidden');
     const bb = document.getElementById('gsellBankrupt'); if (bb) bb.onclick = () => { sfx('tap'); sendAnswer(ask.id, 'bankrupt'); };
-    viewZoomForSell();
+    viewZoomForSell(S.players[S.mySeat]);
     setAction();
     stopActionTimer();
     startActionTimer({ key: 'gsell:' + ask.id, secs: ACTION_SECS, hint: '시간 초과 시 자동 매각', mount: 'act', onTimeout: () => { if (S && S.isGuest && st.myAsk && st.myAsk.id === ask.id) { toast('⏱ 시간 초과 — 자동으로 철거·매각합니다', 'info'); sendAnswer(ask.id, 'auto'); } } });
@@ -7746,7 +7821,7 @@ const Net = (() => {
       sub = ask.payload.jail > 0 ? `${T.corners.jail} (⛓ ${ask.payload.jail}턴 남음) — 더블이면 즉시 탈출!` : '내 차례! 주사위를 터치해 굴려 보세요';
     } else if (mine && ask.kind === 'raise') {
       const lack = Math.max(0, (ask.payload.need || 0) - (ask.payload.money || 0));
-      sub = `💸 부족액 ${T.fmt(lack)} — 보드 위 내 땅·건물을 직접 탭`;
+      sub = `💸 부족액 ${T.fmt(lack)} — 밝게 빛나는 내 땅·건물을 바로 탭`;
     } else if (mine && ask.kind === 'travel') {
       sub = (typeof TRAVEL_SEL === 'number' && TRAVEL_SEL >= 0) ? `선택: ${cellLabel(TRAVEL_SEL)} — 같은 칸을 한 번 더 탭하거나 [이동!]으로 출발!` : '보드에서 이동할 칸을 탭하세요 — 같은 칸 다시 탭 또는 [이동!]으로 출발';
     } else if (mine) sub = '화면의 선택 창에서 골라 주세요';
@@ -7812,7 +7887,7 @@ window.__marble = {
   /* v2.8.5 검증 훅 — 캐릭터별 지붕색(roofTintIdx) · 캐릭터별 보이스 키(salaryVoiceKey/diceVoiceKey) · VOICE_SRC */
   roofTintIdx, salaryVoiceKey, diceVoiceKey, VOICE_SRC, VOICE_EOLSSU_BY_CHAR, VOICE_CHARS: ['seonbi', 'assi', 'doryeong', 'agassi'],
   /* v2.8.5 검증 훅 — 관광지 누진 통행료 · 확대 보드 팬 */
-  TOUR_TOLLS, tollAt, tourTollOf, tourCountOf, tourTollRowsHTML, VIEW,
+  TOUR_TOLLS, tollAt, tourTollOf, tourCountOf, tourTollRowsHTML, VIEW, layoutSellTags,
   /* v2.7 테스트/검증 훅 */
   SIDE_POS, lineName, monoSetPos, completesMonopoly, askJailTicketModal, enterTravelMode, travelTo, travelOptsFor, travelScore,
   /* v2.8 테스트/검증 훅 */
