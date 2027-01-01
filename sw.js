@@ -1,5 +1,5 @@
-/* 얼쑤! 땅따먹기 v2.8.5 — network-first 서비스 워커 (항상 최신 네트워크 우선, 오프라인일 때만 캐시) */
-const CACHE = 'hanpan-marble-v285';
+/* 얼쑤! 땅따먹기 v2.8.5 핫픽스(유배지 더블 탈출 추가 턴) — network-first 서비스 워커 (항상 최신 네트워크 우선, 오프라인일 때만 캐시) */
+const CACHE = 'hanpan-marble-v285b';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

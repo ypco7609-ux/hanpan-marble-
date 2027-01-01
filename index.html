@@ -6363,7 +6363,7 @@ async function doRoll() {
 
   if (p.jail > 0) {
     if (isDbl) {
-      p.jail = 0; p.freedPending = false; updateHUD();
+      p.jail = 0; p.freedPending = false; S.doubles = 1; updateHUD();   /* v2.8.5 핫픽스: 유배지 더블 탈출은 1번째 더블 — 이후 연속 더블(트리플) 판정도 정상 누적 */
       toast('더블! 유배지 즉시 탈출!', 'good'); log(msg + ' → 유배지 탈출!');
       sayBubbleAt(p.hudEl, '탈출!', 1400);
       sfx('bonus');
@@ -6376,7 +6376,12 @@ async function doRoll() {
       /* v2.8.4 정통 더블 룰: 역참 도착·유배지 재구속이면 더블이어도 추가 턴 없음 */
       if (p.travelPending || S.travelMode) { toast('🐎 역참 도착 — 더블 무효, 턴 종료', 'info'); log(`${p.name}: 역참 도착 — 더블 무효, 턴 종료`); endTurn(); return; }
       if (p.jail > 0) { toast('⛓ 유배지행 — 더블 무효, 턴 종료', 'warn'); log(`${p.name}: 유배지행 — 더블 무효, 턴 종료`); endTurn(); return; }
-      endTurn(); return;
+      /* v2.8.5 핫픽스: 유배지 더블 탈출 → 착지 정상이면 추가 턴 부여(같은 플레이어가 startTurn(true)로 한 번 더) */
+      toast('더블 탈출! 한 번 더!', 'good');
+      log(`${p.name}: 유배지 더블 탈출 — 한 번 더 굴립니다`);
+      await wait(280);
+      startTurn(true);
+      return;
     } else {
       p.jail = Math.max(0, p.jail - 1); updateHUD();
       if (p.jail > 0) toast(`탈출 실패… ⛓ 유배 ${p.jail}턴 남음`, 'bad');
