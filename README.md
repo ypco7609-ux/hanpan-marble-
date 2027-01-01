@@ -1,11 +1,25 @@
-# 얼쑤! 땅따먹기 (마블) v2.8.5
+# 얼쑤! 땅따먹기 (마블) v2.8.5d
 
 가족·친구와 2~4인 실시간 초대 대전이 가능한 오리지널 클래식 마블 보드게임(16:9 가로 전용)입니다.
 
 - 주소: https://ypco7609-ux.github.io/hanpan-marble-/
 - 실시간 초대 대전: 인트로에서 `🌐 실시간 초대 대전` → 방 만들기 → 4자리 코드 또는 `?room=XXXX` 링크를 공유
 - 한 폰 대전 / AI 봇 대전은 인터넷 없이도 동작합니다.
-- **휴대폰 홈 화면 추가(PWA)**: `manifest.json`(fullscreen · landscape) + `icon-192.png` / `icon-512.png` + `sw.js`(**network-first** — 항상 최신 버전을 먼저 받아오고, 오프라인일 때만 캐시 `hanpan-marble-v285c`). Chrome 메뉴의 `홈 화면에 추가`로 설치하면 주소창 없이 완전 풀스크린 게임으로 열립니다.
+- **휴대폰 홈 화면 추가(PWA)**: `manifest.json`(fullscreen · landscape) + `icon-192.png` / `icon-512.png` + `sw.js`(**network-first** — 항상 최신 버전을 먼저 받아오고, 오프라인일 때만 캐시 `hanpan-marble-v285d`). Chrome 메뉴의 `홈 화면에 추가`로 설치하면 주소창 없이 완전 풀스크린 게임으로 열립니다.
+
+## v2.8.5d — ⚙️ 옵션창(소리·타이머·자동 매각) + 휴대폰·태블릿 플레이어 카드 확대 + 태블릿 보드 +11% + 돈 UI 3배 (2027-01-01)
+- **⚙️ 옵션창(`openOptionsModal`, 한지·조선풍 모달) — 다섯 가지 설정**: 진입은 게임 중 `#fTools`의 **`⚙️` 버튼(`#optBtn`)** · 인트로 우상단 **`⚙️ 설정`(`#optIntroBtn`)**. 온라인/로컬·종료된 판 무관하게 언제든 원터치 · `[닫기]` · 배경 탭 · Esc 로 닫힘 · 자동 종료 타이머 없음 · 열어도 게임 진행/타이머에 부작용 없음.
+  - **① 배경음악(BGM)**: `0~100%` 슬라이더(`input type=range`) + 퍼센트 숫자 + BGM 음소거 토글. `0~100% → audio.volume = (pct/100) × 0.34` — 기본 **25% = 0.085**(기존 값 그대로), **100% = 0.34**. 드래그하는 즉시 실시간 반영(`BGM.setVolPct`), `localStorage` **`marble_bgm_pct`** 저장(새로고침·다음 판 유지). 0% = 자동 무음, 1% 이상 = 즉시 재생 시도. `BGM.setVolPct/getVolPct/toggleMute` · `window.__marble.bgm` 노출.
+  - **② 효과음** 토글 ↔ `#muteBtn`(🔊/🔇) 실시간 양방향 동기화. **③ 보이스** 토글 ↔ `#voiceBtn`(🗣/🔕) 실시간 양방향 동기화.
+  - **④ 턴 타이머 (60초)** — 켜짐/꺼짐(기본 **ON**), `localStorage` **`marble_timer_on`** · `isTimerOn()/setTimerOn(on)` 노출. 끄면 60초 카운트다운·자동 진행을 하지 않고 `#actTimer` 배지를 즉시 숨김(주사위 대기·역참·철거/매각·팝업 60초 안전망 = `startActionTimer` 공통 차단). 켜면 사람 턴 주사위 대기 중이면 즉시(옵션 모달 뒤에서도) 다시 카운트다운. 보조 문구 "끄면 60초 제한 없이 느긋하게 플레이".
+  - **⑤ 자동 매각 (돈 부족 시)** — 켜짐/꺼짐(기본 **OFF** = 기존 스포트라이트 수동 선택), `localStorage` **`marble_auto_sell`** · `isAutoSellOn()/setAutoSellOn(on)` 노출. 켜면 사람 플레이어가 현금 부족(`ensureFunds` → `raiseFunds`)일 때 AI 최소손실 순서(`aiRaiseStep` — 건물→빈 땅·낮은 가치 우선)로 필요 금액이 채워질 때까지 자동 매각하고 토스트 `🤖 자동 매각: [땅]`로 안내. 봇(AI) 매각 로직은 그대로. 보조 문구 "켜면 손실 적은 땅부터 AI가 자동 매각".
+- **네 귀퉁이 플레이어 카드 최대 확대**(`--hud-scale` + 각 모서리 `transform-origin: top left / top right / bottom left / bottom right`): 휴대폰 가로(844×390) **1.3배**(보드 472px 그대로 유지 · 카드↔보드 최소 간격 21.7px · 좁은 휴대폰 1.05~1.15배로 자동 축소) · 태블릿/큰 가로(≥960×580) **1.42배**, 1200×720+ **1.55배**.
+- **상단 '차례'·'1바퀴' 배지 무잘림**: 상단 카드 `top: max(22px, calc(env(safe-area-inset-top, 0px) + 18px))` · '차례' 배지를 실제 요소 `.turnChip`으로(위치 `getBoundingClientRect` 검증 가능) — 배지 top 휴대폰 11.6px · 태블릿 9.6px(≥ 6px).
+- **태블릿 보드 +11%**: `fitBoard()`가 태블릿·큰 가로에서 좌우 카드 예약 폭 × 0.85만 비워 보드가 네 귀퉁이 삼각형 여백을 더 씀 — 1280×800 `BOARD_PX` 521 → **579(+11.1%)**, 위 구휼청·아래 출발·좌 유배지·우 역참 배지 모두 화면 안.
+- **태블릿 하단 도구 바 `#fTools` 1.28배**(`transform: scale(1.28); transform-origin: bottom left`) — 턴·⚙️·보이스·사운드·전체화면·🚪.
+- **돈 UI 2.6~3배**: `.flycoin` 24→**58px**(font 24px · 묵직한 금화 그림자) · `.flycoin.bill` 30×18→**76×44px** · `.fsup` 16→**28px/800** · `flyCoins()` 엽전 개수 상한 **10개**(큰 금액도 화면을 덮지 않게) · 궤적 분산 확대.
+- 서비스 워커 캐시 `hanpan-marble-v285d` · 화면 버전 표기 v2.8.5d · 검증 `test_v285d.py` 67/67 통과(옵션창 21 · 타이머 12 · 자동매각 10 · HUD 14 · 돈 UI 4 · 산출물 6) · `test_v285.py` 51/51 · `test_v285j.py` 12/12 · `test_v285c.py` 66/66(BGM 15 포함) 회귀 통과.
+- 캡처: `downloads/marble_v285d_options_modal.png` · `marble_v285d_phone_big_hud.png` · `marble_v285d_tablet_big_hud.png` · `marble_v285d_big_coins.png`
 
 ## v2.8.5c 핫픽스 — BGM 첫 화면부터·볼륨 축소 + 거대 손 2박자 뽑아 올리기 + 파발마 32번·교지 라인별 2·2·1·1 (2027-01-01)
 - **① BGM 볼륨 0.21 → 0.085(약 40%) · 페이드 700ms**: 배경음이 은은하게 깔려 캐릭터 보이스·주사위·효과음이 또렷하게 들립니다.

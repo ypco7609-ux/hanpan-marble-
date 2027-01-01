@@ -1,5 +1,5 @@
-/* 얼쑤! 땅따먹기 v2.8.5c 핫픽스(BGM 첫 화면부터·볼륨 축소) — network-first 서비스 워커 (항상 최신 네트워크 우선, 오프라인일 때만 캐시) */
-const CACHE = 'hanpan-marble-v285c';
+/* 얼쑤! 땅따먹기 v2.8.5d (⚙️ 옵션창 — BGM 볼륨 슬라이더·효과음·보이스·턴 타이머 60초·자동 매각 · HUD 상단 여백·태블릿 카드 확대) — network-first 서비스 워커 (항상 최신 네트워크 우선, 오프라인일 때만 캐시) */
+const CACHE = 'hanpan-marble-v285d';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
