@@ -1,5 +1,5 @@
-/* 팔도유랑 거상 (마블) v2.8.6 (조선 마스터 에셋 누끼 · 상평통보 엽전 · 조선 주사위 · 관광지 4대 시장 · 한양 고정 100냥 · 시작 금액 선택) — network-first 서비스 워커 (항상 최신 네트워크 우선, 오프라인일 때만 캐시) */
-const CACHE = 'hanpan-marble-v286';
+/* 팔도유랑 거상 (마블) v2.8.6b (3D 원목 주사위 WebGL · 6대 랜드마크 통일 + 4색 지붕 틴트 + 바깥 통행료 가격표 · 모서리 무문자 · 중앙 워터마크) — network-first 서비스 워커 (항상 최신 네트워크 우선, 오프라인일 때만 캐시) */
+const CACHE = 'hanpan-marble-v286b';
 const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
