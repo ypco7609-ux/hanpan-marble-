@@ -1,11 +1,17 @@
-# 팔도유랑 거상 (마블) v2.8.6b
+# 팔도유랑 거상 (마블) v2.8.6c
 
 가족·친구와 2~4인 실시간 초대 대전이 가능한 오리지널 클래식 마블 보드게임(16:9 가로 전용)입니다.
 
 - 주소: https://ypco7609-ux.github.io/hanpan-marble-/
 - 실시간 초대 대전: 인트로에서 `🌐 실시간 초대 대전` → 방 만들기 → 4자리 코드 또는 `?room=XXXX` 링크를 공유
 - 한 폰 대전 / AI 봇 대전은 인터넷 없이도 동작합니다.
-- **휴대폰 홈 화면 추가(PWA)**: `manifest.json`(fullscreen · landscape) + `icon-192.png` / `icon-512.png` + `sw.js`(**network-first** — 항상 최신 버전을 먼저 받아오고, 오프라인일 때만 캐시 `hanpan-marble-v286b`). Chrome 메뉴의 `홈 화면에 추가`로 설치하면 주소창 없이 완전 풀스크린 게임으로 열립니다.
+- **휴대폰 홈 화면 추가(PWA)**: `manifest.json`(fullscreen · landscape) + `icon-192.png` / `icon-512.png` + `sw.js`(**network-first** — 항상 최신 버전을 먼저 받아오고, 오프라인일 때만 캐시 `hanpan-marble-v286c`). Chrome 메뉴의 `홈 화면에 추가`로 설치하면 주소창 없이 완전 풀스크린 게임으로 열립니다.
+
+## v2.8.6c — 🏛️ 구석 4곳 160% 확대·바닥 밀착 + 6대 랜드마크 정중앙 147% 확대 (2027-01-02)
+- **6대 랜드마크(한양 39 · 마구간 32 · 포목점 5 · 대장간 15 · 주점 25 · 쌀전 35) 정중앙 · 확대**: `inwardAnchor` 대신 타일 정중앙(`cellCenter`)에 세우고, 크기를 **모서리 타일 기준 86%**(`LM_FIT` = `cellRowWidthPx × CORNER/CW × 0.86`, 기존 0.97×변칸 대비 **≈1.47배**)로 키웠다. 소유 시 4색 지붕 틴트·좌대 링·바깥 가격표, 미소유 시 먹빛 실루엣 그대로. 깊이 정렬은 `sprZ(pr)` 그대로.
+- **모서리 4곳(0 출발 · 10 유배지 · 20 구휼청 · 30 역참) 확대 + 붕 뜸 제거**: `CORNER_FIT` 0.98 → **1.60**(모서리 타일 한 변의 160% · 기존 대비 ≈1.63배). 디오라마 밑판 중심(`CORNER_BASE_X` 0.50/0.49/0.46/0.42)을 타일 중심선에 맞추고, `cornerFrontDropPx`로 **모서리 타일 중심 → 화면 앞쪽 꼭짓점 거리의 50%**(`CORNER_GROUND`)까지 밑단을 내려 바닥에 착지시켰다. 접지 그림자(`.spr.cornerSpr::after`)는 디오라마 **뒤**(z 0 < img z 2)로 내리고 밑판 아래에 촥 붙는 얇은 접지 그림자로 재조정(겹침·붕 뜸 0). 에셋 4종은 여백 없음(풀 bbox) 실측 → 크롭 없음.
+- **바깥 가격표 재배치**: 15 대장간 · 25 주점 가격표를 커진 랜드마크와 겹치지 않게 바깥 여백으로 이동(`top:-11.8%` · `left:111.5%`).
+- 서비스 워커 캐시 `hanpan-marble-v286c` · 검증 `test_v286c.py` · 캡처 `downloads/marble_v286c_phone_board.png` · `marble_v286c_tablet_board.png` · `marble_v286c_owned_landmarks.png` · `marble_v286c_corners_closeup.png`
 
 ## v2.8.6b — 🎲 3D 원목 주사위(WebGL) · 6대 랜드마크 통일 · 모서리 무문자 · 중앙 워터마크 (2027-01-02)
 - **진짜 3D 둥근 모서리 원목 주사위(`GLDice`, 자체 WebGL 렌더러)**: `RoundedBoxGeometry`(구면 모서리 반지름 0.145) 메시 + `dice_wood.jpg` 나무결 512×512 텍스처(POT) + 셰이더 절차적 오목 눈금(1 = 진홍, 2~6 = 먹색) + 방향광·주변광·스페큘러(거칠기 0.42 → shininess ≈ 62) + 부드러운 접지 그림자. `doRoll()` 타임라인(T_FLY 330 → 바운스 445/615/745 → 880ms)과 같은 `kSpin`·같은 결과값으로 포물선·회전·바운스를 재생하고, 정지 시 요청한 면이 정확히 윗면(+Y)에 온다(쿼터니언 정렬, `topDot ≈ 1.0`). WebGL 컨텍스트 실패/손실 시에만 CSS 큐브 폴백(`#diceZone.fbCss` — `border-radius:4px` · 원목 심 `#4a321c` · 나무결 텍스처 · 검정/진홍 눈금). 비취 청자 스킨도 GL에서 옥빛·금빛 눈금으로 렌더.

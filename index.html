@@ -12,7 +12,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="팔도유랑 거상">
-<title>팔도유랑 거상 (마블) v2.8.6b — ◇ 마름모 16:9 가로 전용 클래식 대전</title>
+<title>팔도유랑 거상 (마블) v2.8.6c — ◇ 마름모 16:9 가로 전용 클래식 대전</title>
 <style>
 /* 한판 마블 v2.5 — 16:9 가로 전용 풀블리드 · ◇ 마름모 2.5D · 프리미엄 한옥 스킨 · 실시간 초대 */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -343,9 +343,10 @@ html[data-theme="world"] .cell.s-corner .cprice{color:#175a85}
 /* v2.8.1: 관광지·세계 도시판 소유 표시 — 작은 컬러 점 */
 .spr .sprDot{position:absolute; right:0; top:0; width:1.1em; height:1.1em; transform:translate(30%,-30%); border-radius:50%; background:var(--oc); border:.16em solid #fff; z-index:5; pointer-events:none;
   box-shadow:0 .08em .22em rgba(0,0,0,.55), 0 0 .45em color-mix(in srgb, var(--oc) 80%, transparent)}
-/* v2.8.1: 모서리 디오라마 접지 그림자(바닥 밀착) */
-.spr.cornerSpr::after{content:""; position:absolute; left:50%; bottom:-2%; width:98%; height:30%; transform:translate(-50%, 30%); border-radius:50%; pointer-events:none; z-index:0;
-  background:radial-gradient(ellipse at 50% 50%, rgba(10,6,2,.62) 0%, rgba(10,6,2,.34) 52%, rgba(10,6,2,0) 78%); filter:blur(2px)}
+/* v2.8.6c: 모서리 디오라마 접지 그림자 — 그림자는 디오라마 '뒤'(z 0 < img z 2)에 깔리고, 밑판 바로 아래에 촥 붙는 얄은 접지 그림자만 보인다 */
+.spr.cornerSpr .sprimg{position:relative; z-index:2; filter:drop-shadow(0 .03em .06em rgba(0,0,0,.42))}
+.spr.cornerSpr::after{content:""; position:absolute; left:var(--bx, 50%); bottom:-3%; width:88%; height:22%; transform:translate(-50%, 16%); border-radius:50%; pointer-events:none; z-index:0;
+  background:radial-gradient(ellipse at 50% 50%, rgba(10,6,2,.72) 0%, rgba(10,6,2,.46) 50%, rgba(10,6,2,0) 82%); filter:blur(1.2px)}
 /* v2.8.1: 모서리 안내 배지 오버레이(건물에 안 가림) */
 .spr.cornerTagSpr{pointer-events:none; transform-origin:50% 0}
 .spr.cornerTagSpr .ctagTxt{display:block; white-space:nowrap; text-align:center; font-family:var(--font-ui); font-size:.95em; line-height:1.15;
@@ -1591,8 +1592,8 @@ html[data-theme="joseon"] .cell.s-corner .cprice{display:none !important}
 .lmPrice[data-pos="39"]{left:17.4%; top:105.0%}
 .lmPrice[data-pos="32"]{left:77.2%; top:105.9%}
 .lmPrice[data-pos="5"]{left:-3.8%; top:50%}
-.lmPrice[data-pos="15"]{left:50%; top:-5.8%}
-.lmPrice[data-pos="25"]{left:103.8%; top:50%}
+.lmPrice[data-pos="15"]{left:50%; top:-11.8%}
+.lmPrice[data-pos="25"]{left:111.5%; top:50%}
 .lmPrice[data-pos="35"]{left:50%; top:105.0%}
 html[data-theme="world"] .lmPrice{display:none !important}
 html[data-theme="world"] #decoLmPrices{display:none}
@@ -1645,7 +1646,7 @@ html[data-dice="wood"] #diceZone.fbCss .cube.dbl .face{box-shadow:inset 0 0 0 .0
         <div class="inTitleRow">
           <div class="inCrest">🎲</div>
           <h1 class="inTitle" aria-label="팔도유랑 거상 (마블)"><span class="inTslam" aria-hidden="true">얼쑤!</span><span class="inTmain">팔도유랑 거상</span><span class="inTmb" aria-hidden="true">(마블)</span></h1>
-          <span class="inV2">v2.8.6b ◇ 16:9</span>
+          <span class="inV2">v2.8.6c ◇ 16:9</span>
         </div>
         <p class="inSub">주사위로 땅을 넓히고 건물을 세워 <b>독점</b>하는 클래식 대전 · <b>한 변 라인 독점</b> · <b>관광지 4곳 독점</b> + 선택형 <b>마패</b>!</p>
       </div>
@@ -1854,7 +1855,7 @@ html[data-dice="wood"] #diceZone.fbCss .cube.dbl .face{box-shadow:inset 0 0 0 .0
   <div id="rotateGuide" role="alert">
     <div class="rgPhone">📱<span>🔄</span></div>
     <b>폰을 가로로 돌려 주세요!</b>
-    <span>팔도유랑 거상 (마블) v2.8.6b은 16:9 가로 전용이에요</span>
+    <span>팔도유랑 거상 (마블) v2.8.6c은 16:9 가로 전용이에요</span>
   </div>
 </div>
 <script>
@@ -3707,6 +3708,13 @@ function setSprPos(el, X, Y, k = 1, dx = 0, dy = 0) {
   el.style.top = (BOARD_PX / 2 + Y).toFixed(2) + 'px';
   el.style.transform = `translate(calc(-50% + ${dx.toFixed(2)}px), calc(-100% + ${dy.toFixed(2)}px)) scale(${k.toFixed(4)})`;
 }
+function setSprBasePos(el, X, Y, k = 1, bx = 0.5) {
+  /* v2.8.6c: 모서리 디오라마 — 이미지 가로 bx(0~1) 지점을 기준점으로 세로는 밑단(-100%) 기준 */
+  el.style.left = (BOARD_PX / 2 + X).toFixed(2) + 'px';
+  el.style.top = (BOARD_PX / 2 + Y).toFixed(2) + 'px';
+  const bp = String(Math.round(bx * 1000) / 10);
+  el.style.transform = `translate(calc(-${bp}% + 0px), calc(-100% + 0px)) scale(${k.toFixed(4)})`;
+}
 function setSprTopPos(el, X, Y, k = 1) {
   /* v2.8.1: 위쪽 모서리를 기준점으로 배치(모서리 안내 배지용 — 스프라이트 바로 아래에 붙임) */
   el.style.left = (BOARD_PX / 2 + X).toFixed(2) + 'px';
@@ -3727,12 +3735,19 @@ const BLD_FIT = [0, 0.80, 0.84, 0.85];              /* v2.8.6: 가로 발자국 
 const TOUR_FIT = 0.97;
 const LANDMARK_FIT = 0.97;
 const HANYANG_FIT = 0.97;
-const CORNER_FIT = 0.98;                            /* v2.8.6b: 모서리 디오라마 — 자기 모서리 타일 한 변의 98%(96~100%) */
+/* v2.8.6c: 6대 랜드마크(한양·마구간·관광지 4곳) — 칸 정중앙(cellCenter)에 배치하고
+   크기는 '모서리 타일 기준'의 86%로 키운다(기존 0.97×변칸 대비 ≈1.47배).
+   모서리 타일 한 변 환산 = cellRowWidthPx(i) × (CORNER / CW) */
+const LM_FIT = 0.86;
+/* v2.8.6c: 모서리 디오라마 — 자기 모서리 타일 한 변의 160% 확대 + 타일 바닥 앞쪽에 밑단 착지 */
+const CORNER_FIT = 1.60;
+const CORNER_GROUND = 0.50;                         /* 모서리 타일 중심 → 화면 앞쪽 꼭짓점 거리 중 디오라마 밑단 착지 비율 */
+const CORNER_BASE_X = { 0: 0.50, 10: 0.49, 20: 0.46, 30: 0.42 };   /* 디오라마 밑판 중심의 이미지 가로 비율(0~1) */
 const TOP_SIDE_NUDGE = 3.2;                         /* v2.8.6b: 화면 위쪽 두 변(11~19·21~29) 건물을 중앙 마당 쪽으로 더 당겨 지붕이 타일 이름/값을 덮지 않게 */
 const INWARD_SHIFT = 3.4;                           /* v2.8.6: 보드 % — 타일 중심에서 보드 중앙(안쪽)으로 미는 양 → 바깥 절반(이름·가격) 확보 */
 const INWARD_EXTRA = { 19: 1.5, 21: 1.5, 29: 1.5, 31: 1.5 };   /* 모서리 인접 칸 — 코너 디오라마와 여유 */
 const BLD_OUT_SHIFT = 3.6;                          /* (이전 값 — 참고용) */
-const CORNER_DROP = 0.010;                          /* BOARD_PX 대비 — 모서리 디오라마를 코너 타일 바닥 앞쪽으로 내리는 양(×원근 k) */
+const CORNER_DROP = 0.010;                          /* (v2.8.6b 값 — 참고용) v2.8.6c 부터는 cornerFrontDropPx(CORNER_GROUND) 사용 */
 const sprZ = pr => 4000 + Math.round(pr.y * 2);     /* v2.8.6: 화면 Y 기준 깊이 정렬(뒤=낮음, 앞=높음) */
 /* (이전 65% 시안 배율 — 참고용 상수) */
 const BLD_SHRINK = 0.65;
@@ -3744,6 +3759,13 @@ function cellRowWidthPx(i) {
   const alongX = Math.abs(r.w - CW) < 1e-6;       /* w가 CW면 줄 방향이 x, 아니면 y */
   const a = project(r.x, r.y), b = alongX ? project(r.x + r.w, r.y) : project(r.x, r.y + r.h);
   return Math.hypot(b.x - a.x, b.y - a.y);
+}
+/* v2.8.6c: 모서리 타일의 '화면 앞쪽(가장 아래) 꼭짓점'까지의 거리 중 CORNER_GROUND 만큼 밑단을 내려 착지시킨다.
+   붕 뜸 0 — 디오라마 밑판이 모서리 타일 바닥면 앞쪽에 닿는다. */
+function cornerFrontDropPx(ci, pr) {
+  const r = RECTS[ci];
+  const ys = [[r.x, r.y], [r.x + r.w, r.y], [r.x, r.y + r.h], [r.x + r.w, r.y + r.h]].map(([x, y]) => project(x, y).y);
+  return (Math.max(...ys) - pr.y) * CORNER_GROUND;
 }
 /* 칸 중심에서 해당 변의 바깥(외곽) 방향으로 depth(보드 %) 만큼 민 위치를 투영한 앵커 */
 function inwardAnchor(i, depth) {
@@ -3841,17 +3863,22 @@ function ownerGreet(owner) {
 function syncSprites(popKey) {
   if (!S) return;
   const B = BOARD_PX;
-  /* 모서리 랜드마크 4곳 — v2.8.6b: 자기 모서리 타일 폭 96~100% 충전 · 안쪽 글자 없음 */
+  /* 모서리 랜드마크 4곳 — v2.8.6c(조선판): 자기 모서리 타일 한 변의 160% 확대 · 밑단을 타일 바닥 앞쪽에 착지(붕 뜸 0)
+     세계 도시판은 기존 98% · 기존 드롭 유지 */
   [0, 10, 20, 30].forEach(ci => {
     const c = cellCenter(ci);
     const pr = project(c.x, c.y);
     const el = getSpr('corner' + ci, 'cornerSpr');
     el.innerHTML = cornerSpriteHTML(ci);
     el.style.display = '';
-    el.style.width = ((cornerTileWidthPx(ci) * CORNER_FIT) / pr.k).toFixed(1) + 'px';
+    const jzC = S.theme === 'joseon';
+    const fitC = jzC ? CORNER_FIT : 0.98;
+    el.style.width = ((cornerTileWidthPx(ci) * fitC) / pr.k).toFixed(1) + 'px';
     el.style.fontSize = Math.max(7.5, B * 0.031).toFixed(1) + 'px';
-    const dropY = B * CORNER_DROP * pr.k;
-    setSprPos(el, pr.x, pr.y + dropY, pr.k);
+    const bx = (jzC && CORNER_BASE_X[ci] != null) ? CORNER_BASE_X[ci] : 0.5;
+    el.style.setProperty('--bx', (bx * 100).toFixed(1) + '%');
+    const dropY = jzC ? cornerFrontDropPx(ci, pr) : B * CORNER_DROP * pr.k;
+    setSprBasePos(el, pr.x, pr.y + dropY, pr.k, bx);
     el.style.zIndex = String(sprZ(pr));
   });
   /* 땅 위 건물 / 관광지 4곳 / 32 마구간 / 39 한양 — 모두 보드 안쪽으로 당겨 바깥 절반(이름·가격)을 비운다 */
@@ -3878,11 +3905,13 @@ function syncSprites(popKey) {
     const topSide = (side === 'l' || side === 't');
     el.classList.toggle('topSide', topSide);
     const depth = INWARD_SHIFT + (INWARD_EXTRA[i] || 0) + (topSide ? TOP_SIDE_NUDGE : 0);
-    const pr = inwardAnchor(i, depth);
+    /* v2.8.6c: 6대 랜드마크는 칸 정중앙(cellCenter)에 모서리 타일 기준 86% 크기로 — 나머지 건물은 기존 안쪽 앵커 유지 */
+    const cc = cellCenter(i);
+    const pr = isLm ? project(cc.x, cc.y) : inwardAnchor(i, depth);
     const fitRaw = isTour ? TOUR_FIT : isStable ? LANDMARK_FIT : isHanyang ? HANYANG_FIT : BLD_FIT[Math.min(3, Math.max(1, lv))];
-    /* 위쪽 두 변 일반 건물은 8% 작게 + 세로 신장 완화 → 지붕이 라벨을 덮지 않게(6대 랜드마크는 통일 규칙 유지 97%) */
+    /* 위쪽 두 변 일반 건물은 8% 작게 + 세로 신장 완화 → 지붕이 라벨을 덮지 않게(6대 랜드마크는 통일 규칙 유지) */
     const fit = (topSide && !isLm) ? fitRaw * 0.88 : fitRaw;
-    const w = (cellRowWidthPx(i) * fit) / pr.k;
+    const w = isLm ? ((cellRowWidthPx(i) * (CORNER / CW) * LM_FIT) / pr.k) : ((cellRowWidthPx(i) * fit) / pr.k);
     el.style.width = w.toFixed(1) + 'px';
     el.style.fontSize = Math.max(7.5, B * 0.030).toFixed(1) + 'px';
     setSprPos(el, pr.x, pr.y + B * 0.008, pr.k);
@@ -9322,6 +9351,8 @@ window.__marble = {
   /* v2.8.6 검증 훅 — 시작 금액 · 보드 기하 가드 · 안쪽 마당 주사위 터치 · 실시간 통행료 라벨 · noBuild · 조선 주사위 · 닉네임 */
   getStartMoney, setStartMoney, START_MONEY_OPTS, updateHanyangOuterPrice, guardBoardGeometry, boardGeometryNow, updateDiceHitArea, updateCellLabel, refreshCellLabels, cellTollNow, isNoBuildPos, isFixedTollPos, applyDiceLook,
   HANYANG_POS, HANYANG_TOLL, INWARD_SHIFT, INWARD_EXTRA, inwardAnchor, LANDMARK_FIT, HANYANG_FIT, sprZ, NICK_KEY,
+  /* v2.8.6c 검증 훅 — 6대 랜드마크 정중앙·확대 배율 · 모서리 확대·바닥 착지 */
+  LM_FIT, CORNER_BASE_X, CORNER_GROUND, cornerFrontDropPx,
   /* v2.8.6b 검증 훅 — 3D 원목 주사위(WebGL) · 6대 랜드마크 통일 규칙 · 모서리 무문자 · 중앙 워터마크 */
   GLDice, LM_POS, LM_TINT, updateLmPrices, layoutCenterMark, landmarkImgSrc, TOP_SIDE_NUDGE, cornerTileWidthPx, TOP_LIFT_POS,
   get timerOn() { return TIMER_ON; }, get autoSellOn() { return AUTO_SELL_ON; }, get lastAutoSell() { return window.__marble._lastAutoSell || null; },
